@@ -7,7 +7,7 @@ coverAlt: "Illustration: sealed attestation capsules checked against a registry 
 
 > **Purpose:** Production-ready Node.js/TypeScript backend validation server — cryptographically verifies client attestation payloads, parses hardware AAGUID, and enforces NIS2 Zero Trust security checks.
 
-**Version:** 1.0.0 | **Last Updated:** 2026-06-28
+**Version:** 1.1.0 | **Last Updated:** 2027-01-01
 **Dependencies:** `webauthn-client-enterprise-handler.md` (type definitions), `siem-logging-pipeline.md` (logging pattern)
 
 ---
@@ -21,16 +21,19 @@ Production-ready Node.js/TypeScript backend validation server handler. This comp
 This handler uses the standard `@simplewebauthn/server` package for low-level CBOR/FIDO2 binary parsing while layering custom Enterprise Attestation verification rules on top.
 
 ```bash
-npm install @simplewebauthn/server
+npm install @simplewebauthn/server@14
 ```
 
 ## 2. TypeScript Enterprise WebAuthn Validation Server
 
 ```typescript
 import {
+  MetadataService,
+  SettingsService,
   verifyRegistrationResponse,
-  VerifiedRegistrationResponse,
 } from '@simplewebauthn/server';
+import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
+import { decodeAttestationObject } from '@simplewebauthn/server/helpers';
 import { WebAuthnRegistrationOutput } from './WebAuthnClientHandler';
 import * as crypto from 'crypto';
 
@@ -45,7 +48,10 @@ export interface EnterpriseValidationResult {
 
 export class EnterpriseWebAuthnServerValidator {
   private static EXPECTED_RP_ID = 'internal.enterprise.eu';
-  private static EXPECTED_ORIGIN = 'https://enterprise.eu';
+  // The RP ID must equal the origin's host or be a parent domain of it
+  private static EXPECTED_ORIGIN = 'https://internal.enterprise.eu';
+  // Formats whose verifier compares the AAGUID with the one in the attestation certificate
+  private static AAGUID_BOUND_FORMATS = new Set(['packed', 'tpm']);
 
   /**
    * Validates an incoming client Enterprise WebAuthn attestation payload.
@@ -80,60 +86,56 @@ export class EnterpriseWebAuthnServerValidator {
       throw new Error('WebAuthn verification component returned unsafe verification state.');
     }
 
-    const {
-      credentialID,
-      credentialPublicKey,
-      counter,
-      aaguid,
-      credentialDeviceType,
-    } = registrationInfo;
+    const { aaguid, credential, credentialDeviceType } = registrationInfo;
 
     // 2. NIS2/Zero Trust Attestation Identity Validation
-    const formattedAaguid = this.formatBufferToUUID(aaguid);
-
     // If Enterprise Attestation fails to expose a hardware identity, or returns a null UUID
-    if (formattedAaguid === '00000000-0000-0000-0000-000000000000') {
+    if (aaguid === '00000000-0000-0000-0000-000000000000') {
       throw new Error(
         'Security Violation: Attestation metadata is anonymized. Enterprise Attestation required.'
       );
     }
 
     // 3. Dynamic Whitelist Evaluation against Enterprise Inventory Policy
-    if (!hardwareAaguidWhitelist.has(formattedAaguid)) {
+    if (!hardwareAaguidWhitelist.has(aaguid)) {
       throw new Error(
-        `Access Denied: Corporate policy rejects hardware authenticator vendor profile (AAGUID: ${formattedAaguid}).`
+        `Access Denied: Corporate policy rejects hardware authenticator vendor profile (AAGUID: ${aaguid}).`
       );
     }
 
-    // 4. Transform key structure to transport-safe Base64URL for DB persistence
-    const base64UrlPublicKey = Buffer.from(credentialPublicKey).toString('base64url');
-    const base64UrlCredentialId = Buffer.from(credentialID).toString('base64url');
+    // 4. Require proof of the hardware model, not only the authenticator's claim
+    await this.requireTrustedAttestation(registrationInfo);
 
     return {
       verified: true,
-      aaguid: formattedAaguid,
-      credentialId: base64UrlCredentialId,
-      publicKey: base64UrlPublicKey,
-      counter: counter,
-      deviceType: credentialDeviceType,
+      aaguid,
+      credentialId: credential.id, // already Base64URL
+      publicKey: Buffer.from(credential.publicKey).toString('base64url'),
+      counter: credential.counter,
+      deviceType: credentialDeviceType === 'singleDevice' ? 'single_device' : 'multi_device',
     };
   }
 
   /**
-   * Helper utility transforming binary AAGUID buffers into standardized string UUID format
+   * The library accepts `none` and self attestation, and skips the certificate chain check when
+   * no root is configured. In those cases the AAGUID is only a claim, so registration fails closed.
    */
-  private static formatBufferToUUID(buffer: Uint8Array): string {
-    if (buffer.length !== 16) {
-      return '00000000-0000-0000-0000-000000000000';
+  private static async requireTrustedAttestation(
+    info: NonNullable<VerifiedRegistrationResponse['registrationInfo']>
+  ): Promise<void> {
+    const { fmt, aaguid, attestationObject } = info;
+    const x5c = decodeAttestationObject(attestationObject).get('attStmt').get('x5c');
+
+    if (!this.AAGUID_BOUND_FORMATS.has(fmt) || !x5c?.length) {
+      throw new Error(`Attestation does not prove the hardware model (format: ${fmt}).`);
     }
-    const hex = Buffer.from(buffer).toString('hex');
-    return [
-      hex.slice(0, 8),
-      hex.slice(8, 12),
-      hex.slice(12, 16),
-      hex.slice(16, 20),
-      hex.slice(20),
-    ].join('-');
+
+    const hasTrustAnchor =
+      SettingsService.getRootCertificates({ identifier: fmt }).length > 0 ||
+      (await MetadataService.getStatement(aaguid)) !== undefined;
+    if (!hasTrustAnchor) {
+      throw new Error(`No trusted attestation root is configured for AAGUID ${aaguid}.`);
+    }
   }
 
   /**
@@ -152,6 +154,8 @@ export class EnterpriseWebAuthnServerValidator {
 - **Replay Attack Protection**: The `expectedChallenge` parameter must be stored in a short-lived (maximum 2-minute expiration), server-side distributed cache like Redis. Once a validation attempt hits this validator endpoint, delete the challenge from Redis immediately to ensure single-use guarantees.
 
 - **AAGUID Enforcement**: The `hardwareAaguidWhitelist` lookup constrains authenticator **models**, not individual corporate-owned assets. A personal authenticator of the same approved model can still satisfy this check. Pair AAGUID policy with device inventory binding (serial/attestation cert chain, MDM registration, or user-to-device issuance records). Match approved models against the [FIDO Alliance Metadata Service (MDS)](https://fidoalliance.org/metadata/) to validate certification posture (e.g., FIDO L2/L3).
+
+- **Attestation Trust Roots**: Configure trust once at service start-up, or every registration is rejected. Call `MetadataService.initialize()` to load the FIDO MDS, which ties each AAGUID to its own roots and rejects models reported as compromised. For authenticators that are not in the MDS, call `SettingsService.setRootCertificates({ identifier: 'packed', certificates })` with the vendor's root; if the MDS is also loaded, initialize it with `verificationMode: 'permissive'`, because the default mode rejects unlisted models. A vendor root can cover several models, and the AAGUID certificate extension is optional, so prefer the MDS where it lists the model. Apple and Android attestation formats are rejected because their certificates do not carry the AAGUID.
 
 - **Origin Binding Strictness**: The `expectedOrigin` parameter must be checked exactly. If the system runs behind reverse proxies or international localization domains (e.g., `.eu` vs `.com`), ensure the incoming host exactly matches cryptographic boundaries to block advanced multi-domain relay attacks.
 

@@ -67,6 +67,8 @@
 - `npm run docs:dev` — Start VitePress dev server
 - `npm run docs:build` — Production build
 - `npm run docs:preview` — Preview production build
+- `npm test` — All TypeScript tests
+- `npm run typecheck` — TypeScript check of `src`
 - `npm run test:redis` — Redis pipeline tests (when implemented)
 - `go test ./...` — Go auth server tests (when implemented)
 
