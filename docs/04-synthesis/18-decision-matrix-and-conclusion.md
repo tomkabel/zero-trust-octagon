@@ -70,7 +70,7 @@ The eight Octagon axioms (Axioms 1-8) were extended through adversarial peer rev
 
 ### Axiom 12: Algorithmic Impermanence
 
-**What it adds:** Algorithm migration is a continuous operation, not a flag-day transition. NIST's PQC timeline (RSA/ECC deprecation by 2030, disallowance by 2035) places this inside the design lifetime.
+**What it adds:** Algorithm migration is a continuous operation, not a flag-day transition. NIST's PQC schedule, revised on 30 December 2026 (elliptic curves below 384 bits, including P-256 and Ed25519, disallowed after 2027; RSA and the larger curves planned for disallowance after 2032), places several migrations inside the design lifetime.
 
 ### Axiom 13: Architectural Polymorphism
 
@@ -100,7 +100,7 @@ The eight axioms will not change. How they are implemented will.
 
 Axiom 7 (Epistemic Integrity) depends entirely on cryptographic signatures and hardware attestation. A cryptographically relevant quantum computer (CRQC) — expected in the 2028-2032 timeframe — would break the ECDSA and RSA signatures that secure virtually every current TPM, IDP token, and certificate chain.
 
-This is not a future problem. It is a design constraint for architectures being built today, because the migration to post-quantum cryptography (PQC) will take 5-10 years. The National Institute of Standards and Technology (NIST) has standardized three primary PQC algorithms:
+This is not a future problem. It is a design constraint for architectures being built today, because the migration to post-quantum cryptography (PQC) will take 5-10 years, and the NIST schedule below allows about six for the whole of it and one for elliptic curves below 384 bits, including P-256 and Ed25519. The National Institute of Standards and Technology (NIST) has standardized three primary PQC algorithms:
 
 | NIST Standard | Algorithm | Purpose | Replaces |
 |--------------|-----------|---------|----------|
@@ -119,7 +119,7 @@ Every encrypted channel in the zero-trust architecture must transition to ML-KEM
 
 | Use Case | Recommended ML-KEM Parameter Set | Rationale |
 |----------|--------------------------------|-----------|
-| PDP → PEP policy sync | ML-KEM-768 | General-purpose — balances performance with 128-bit security equivalence |
+| PDP → PEP policy sync | ML-KEM-768 | General-purpose — NIST security category 3 (comparable to AES-192) |
 | PEP → PEP data plane | ML-KEM-768 | Same keying domain as PDP sync, single parameter set simplifies operations |
 | Attestation evidence transport | ML-KEM-1024 | High-security environments (Archetype A) — 256-bit security equivalence for long-lived attestation archives |
 | Event stream encryption | ML-KEM-768 | Bulk encryption — computational overhead matters at 10K+ events/sec |
@@ -128,15 +128,17 @@ Every encrypted channel in the zero-trust architecture must transition to ML-KEM
 
 PQC signatures are substantially larger than their classical counterparts, with direct operational consequences:
 
-| Component | ECDSA P-256 (64 bytes) | ML-DSA-65 (3,465 bytes) | SLH-DSA-SHAKE-256s (9,152 bytes) | Impact |
-|-----------|------------------------|--------------------------|-----------------------------------|--------|
-| Event stream (10K events/sec) | 640 KB/s | ~35 MB/s | ~92 MB/s | 50× bandwidth increase for ML-DSA; 140× for SLH-DSA |
-| Attestation report (single) | 1 KB | ~5 KB | ~10 KB | 5-10× request size increase |
-| SPIFFE/SPIRE certificate bundle | ~1 KB | ~5 KB | ~10 KB | 5-10× bundle size for mTLS handshake |
-| CI/CD pipeline artifact signature | ~1 KB | ~5 KB | ~10 KB | 5-10× storage and transfer per artifact |
-| TPM identity key | ~2 KB | ~7 KB | ~15 KB | 3-7× TPM secure storage usage |
+| Component | ECDSA P-256 (64-byte signature) | ML-DSA-65 (3,309-byte signature) | SLH-DSA-SHAKE-256s (29,792-byte signature) | Impact (ML-DSA / SLH-DSA) |
+|-----------|---------------------------------|----------------------------------|--------------------------------------------|---------------------------|
+| Event stream signatures (10K events/sec) | 640 KB/s | 33 MB/s | 298 MB/s | 52× / 466× signature bandwidth |
+| Attestation report (single) | 1 KB | 4 KB | 31 KB | 4× / 31× request size |
+| SPIFFE/SPIRE certificate bundle | 1 KB | 4 KB | 31 KB | 4× / 31× bundle size for mTLS handshake |
+| CI/CD pipeline artifact signature | 1 KB | 4 KB | 31 KB | 4× / 31× storage and transfer per artifact |
+| TPM identity key certificate | 2 KB | 5 KB | 32 KB | 3× / 16× TPM secure storage usage |
 
-> **Practical consequence:** An architecture emitting 10,000 events per second with ML-DSA signatures will consume approximately 35 MB/s in signature bandwidth alone — up from 640 KB/s with ECDSA. This does not break the architecture, but it does require designing the event pipeline with PQC signature sizes in mind: larger event buffers, higher-throughput transport channels, and signature compression where feasible (e.g., aggregating batched attestations before signing).
+*The event-stream row counts signature bytes only. The other rows are estimates: a nominal classical object size with its one 64-byte signature replaced. Larger public keys and additional signatures in a chain add to them. KB and MB are decimal.*
+
+> **Practical consequence:** An architecture emitting 10,000 events per second with ML-DSA-65 signatures will consume approximately 33 MB/s in signature bandwidth alone — up from 640 KB/s with ECDSA. This does not break the architecture, but it does require designing the event pipeline with PQC signature sizes in mind: larger event buffers, higher-throughput transport channels, and signature compression where feasible (e.g., aggregating batched attestations before signing). With SLH-DSA-SHAKE-256s the same stream needs about 298 MB/s (roughly 2.4 Gbit/s), so per-event signing is not a realistic use of it.
 
 #### Cross-Family Diversity
 
@@ -147,7 +149,7 @@ The conservative recommendation is cross-family dual-stack:
 - **Archetype A (high-security environments):** ML-KEM-1024 for key establishment + SLH-DSA-SHAKE-256s for signatures. SLH-DSA is hash-based, not lattice-based, providing independent cryptographic family diversity.
 - **General use (Archetypes B, C, D):** ML-KEM-768 + ML-DSA-65 for production traffic. Reserve SLH-DSA as a fallback for critical-path signing only — root CA, silicon attestation anchors, and cross-organizational trust anchors where a single-family risk is unacceptable.
 
-This stratification reflects the operational cost: SLH-DSA signatures are 2-3× larger than ML-DSA signatures (9,152 bytes vs 3,465 bytes for comparable security levels), making SLH-DSA expensive for high-volume signing but essential for high-assurance roots.
+This stratification reflects the operational cost: an SLH-DSA-SHAKE-256s signature is 9× the size of an ML-DSA-65 signature (29,792 bytes vs 3,309 bytes). At matched security categories the gap is still 5-6× (SLH-DSA-SHAKE-192s, 16,224 bytes, vs ML-DSA-65; 256s vs ML-DSA-87, 4,627 bytes). That makes SLH-DSA expensive for high-volume signing but valuable for high-assurance roots.
 
 #### PQC Migration Timeline
 
@@ -156,20 +158,27 @@ The PQC transition timeline intersects each archetype's implementation pathway a
 | Milestone | Date | Impact on Archetype A | Impact on Archetype B | Impact on Archetype C | Impact on Archetype D |
 |-----------|------|----------------------|----------------------|----------------------|----------------------|
 | NIST FIPS 203/204/205 published | 2024 | Begin dual-stack design | Monitor vendor support | Monitor CI/CD toolchain updates | Monitor hardware key compatibility |
-| NSA CNSA 2.0 deadline for National Security Systems | 2025 | PQC required for all new acquisitions | N/A (non-NSS) | N/A | N/A |
+| CNSA 2.0 (National Security Systems): software/firmware signing and web/cloud support and prefer | 2025 | Sign new software and firmware with CNSA 2.0 algorithms | N/A (non-NSS) | N/A | N/A |
 | PQC support in mainstream CAs and IDPs | 2026-2027 | Certificate chains begin transition | Plan IDP PQC certificate rotation | Evaluate SPIFFE/SPIRE PQC support | Begin SaaS PQC readiness audit |
-| **DoD full ZTA implementation deadline** | **2027** | Architecture must be operational; PQC migration runs in parallel | Operational architecture target; add PQC to year 2 roadmap | Operational architecture target | N/A (solo operator) |
-| NIST expected deprecation of RSA and ECC | 2030 | PQC-only for all new deployments | Begin PQC transition | Complete PQC transition for signing paths | Hardware key replacement cycle |
-| NIST expected disallowance of RSA and ECC | 2035 | Full PQC-only operations | Full PQC-only operations | Full PQC-only operations | Full PQC-only operations |
+| NIST: curves below 384 bits (P-256, Ed25519) deprecated | Now (December 30, 2026) | Inventory TPM, SVID, and policy-signing keys | Inventory IDP, token, and certificate algorithms | Inventory SPIFFE and CI/CD signing keys | Inventory hardware keys and SaaS credentials |
+| **DoD full ZTA implementation deadline** | **September 2027** | Architecture must be operational; P-256 exit runs alongside | Operational architecture target; P-256 exit cannot wait for year 2 | Operational architecture target; P-256 exit runs alongside | N/A (solo operator) |
+| NIST: curves below 384 bits (P-256, Ed25519) disallowed for standalone use; verifying old signatures and recovering old keys stays allowed | After December 31, 2027 | Signing on ML-DSA, or P-384/RSA as interim; key establishment on ML-KEM, or P-384 or a hybrid with ML-KEM as interim | Same | Same, including CI/CD signing | Re-enroll ES256 credentials where another algorithm is supported |
+| NIST: RSA and P-384+ deprecated | After December 31, 2028 | Retire interim algorithms on PQC schedule | Begin PQC transition | Complete PQC transition for signing paths | Hardware key replacement cycle |
+| EO 14412: PQC for federal high value assets and high impact systems | 2030 (key establishment), 2031 (signatures) | Applies to covered federal systems | N/A unless in scope | N/A unless in scope | N/A |
+| NIST: quantum-vulnerable public-key algorithms disallowed | After December 31, 2032 (planned) | No standalone classical algorithms | No standalone classical algorithms | No standalone classical algorithms | No standalone classical algorithms |
 
-Key architectural insight: The DoD's 2027 ZTA deployment deadline arrives before the 2030 RSA/ECC deprecation, which in turn arrives before any credible CRQC date. This means every archetype completes its zero-trust implementation on conventional cryptography and then undergoes a PQC migration *on top of an already-functioning ZTA architecture*. The two transitions are sequential, not simultaneous. Design accordingly: use abstracted cryptographic interfaces that allow algorithm swaps without re-architecting enforcement points.
+A disallowed signature algorithm may remain as one component of a dual signature if another component is approved. NIST has a separate rule for key establishment: a disallowed scheme may remain one input to an approved hybrid, such as one that combines it with ML-KEM.
+
+The NIST rows come from the [Cryptographic Algorithm Transitions](https://csrc.nist.gov/projects/crypto-transitions/timelines) page as revised on 30 December 2026, which superseded the 2030 deprecation and 2035 disallowance dates of NIST IR 8547. They govern NIST-approved cryptography for federal use; for others they are guidance, although validated modules and procurement tend to follow. NIST says it will revise the dates as research moves.
+
+Key architectural insight: The DoD ZTA deadline (September 2027) arrives about three months before P-256 and Ed25519 are disallowed. The two transitions are simultaneous, not sequential. P-256 is the common default for SPIFFE SVIDs, TPM quotes, and WebAuthn ES256, so an archetype that completes its zero-trust implementation on defaults must start replacing cryptography while it is still building. Inventory P-256 and Ed25519 use first. Where ML-DSA is not yet supported, P-384 or RSA is an interim step, and it buys time only to the 2028 deprecation and the planned 2032 disallowance. Use abstracted cryptographic interfaces that allow algorithm swaps without re-architecting enforcement points: a published schedule that moved by years in a single day is the practical argument for Axiom 12.
 
 #### What Must Change
 
 - **TPM firmware** must support PQC algorithms — ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) — for attestation signatures.
 - **SPIFFE/SPIRE** must support PQC for workload identity certificates.
 - **Event-stream signing (D6)** must use PQC to protect policy updates.
-- **The migration strategy:** dual-stack cryptography — conventional and PQC in parallel — with conventional used for validation until PQC is proven. For key establishment, transition to ML-KEM as the primary mechanism immediately for all new encrypted channel deployments.
+- **The migration strategy:** dual-stack cryptography — conventional and PQC in parallel — with conventional used for validation until PQC is proven, but never past the disallowance dates above: after them a conventional algorithm counts only as one component beside an approved one. For key establishment, transition to ML-KEM as the primary mechanism immediately for all new encrypted channel deployments.
 
 #### What Does Not Change
 
@@ -236,7 +245,7 @@ Build toward the Octagon. The rest is implementation detail.
 
 1. **The cross-archetype decision matrix maps pain to first move. It is the book's most practical output — identify your pain, read the corresponding row, act.**
 2. **Run the Octagon audit annually or on any structural change — new platform, new org structure, or post-incident. Drift accumulates silently; the audit catches it.**
-3. **The quantum and AI future does not change the axioms. It changes the implementation: algorithms, key sizes, and attestation chains. Build dual-stack crypto today. Anchor behavioral signals to hardware roots.**
+3. **The quantum and AI future does not change the axioms. It changes the implementation: algorithms, key sizes, and attestation chains. Inventory elliptic curves below 384 bits now, P-256 and Ed25519 first; all of them are disallowed after 2027 on NIST's schedule. Build dual-stack crypto today. Anchor behavioral signals to hardware roots.**
 4. **The hardest dimension to upgrade — D8 (Organizational Posture) — is also the highest-ROI. A fused, blameless, presumptively-wrong culture costs nothing and produces outsized architectural resilience.**
 
 ---
