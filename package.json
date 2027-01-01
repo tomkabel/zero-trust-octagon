@@ -10,6 +10,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "matrix": "node src/matrix/cli.ts",
     "test:redis": "vitest run src/zta-redis",
     "test:siem": "vitest run src/zta-siem",
@@ -28,12 +29,21 @@
     "node": ">=22.18"
   },
   "devDependencies": {
+    "@peculiar/x509": "^2.1.0",
+    "@types/node": "^24.0.0",
+    "reflect-metadata": "^0.2.2",
+    "typescript": "^7.1.2",
     "vitepress": "^1.6.4",
-    "vitepress-sidebar": "^1.36.1",
+    "vitepress-sidebar": "^1.41.1",
     "vitest": "^5.0.0"
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.0.1",
     "redis": "^6.2.1"
+  },
+  "overrides": {
+    "vitepress": {
+      "vite": "^6.4.6"
+    }
   }
 }
