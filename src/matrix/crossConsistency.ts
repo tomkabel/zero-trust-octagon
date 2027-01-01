@@ -52,31 +52,23 @@ export const EXCLUSIONS: Exclusion[] = [
     why: 'The Merkle root is defined as signed by a hardware enclave.' },
   { id: 'X8', a: ['D1', ['Software CA', 'Behavioral']], b: ['D4', ['Heterogeneous Triple']], basis: 'judgement',
     why: 'The hardware observer needs a hardware key to sign with.' },
-  { id: 'X9', a: ['D1', ['Software CA', 'Behavioral']], b: ['D3', ['Silicon / Hypervisor']], basis: 'judgement',
-    why: 'Hardware-enforced isolation is verified against a hardware root.' },
-  { id: 'X10', a: ['D1', ['Behavioral']], b: ['D3', ['Data']], basis: 'judgement',
+  { id: 'X9', a: ['D1', ['Behavioral']], b: ['D3', ['Data']], basis: 'judgement',
     why: 'An envelope needs a key hierarchy; a behavioral anchor supplies none.' },
-  { id: 'X11', a: ['D4', not('D4', 'Heterogeneous Triple')], b: ['D7', ['Observer Consensus']], basis: 'judgement',
+  { id: 'X10', a: ['D4', not('D4', 'Heterogeneous Triple')], b: ['D7', ['Observer Consensus']], basis: 'judgement',
     why: 'Consensus telemetry uses the same three observers as the triple.' },
-  { id: 'X12', a: ['D3', ['Network']], b: ['D5', ['Micro-Friction', 'Trickle-Truth']], basis: 'judgement',
+  { id: 'X11', a: ['D3', ['Network']], b: ['D5', ['Micro-Friction', 'Trickle-Truth']], basis: 'judgement',
     why: 'Per-action friction and request rewriting need an enforcement point that sees requests.' },
-  { id: 'X13', a: ['D3', ['Network', 'Service Mesh']], b: ['D6', ['Embedded']], basis: 'judgement',
+  { id: 'X12', a: ['D3', ['Network', 'Service Mesh']], b: ['D6', ['Embedded']], basis: 'judgement',
     why: 'Policy that travels inside the data is enforced where the data is opened, not at a transport hop.' },
-  { id: 'X14', a: ['D3', ['Network']], b: ['D6', ['Bilateral / Consensus']], basis: 'judgement',
+  { id: 'X13', a: ['D3', ['Network']], b: ['D6', ['Bilateral / Consensus']], basis: 'judgement',
     why: 'A perimeter device has no counterparty to agree a policy version with.' },
-  { id: 'X15', a: ['D3', ['Bilateral']], b: ['D6', ['Push']], basis: 'judgement',
-    why: 'Scheduled push lets the two sides drift apart, and a version mismatch is a denial.' },
-  { id: 'X16', a: ['D3', ['Bilateral']], b: ['D4', ['None (TOFU)']], basis: 'judgement',
-    why: 'Mutual evaluation has nothing to evaluate without attestation.' },
-  { id: 'X17', a: ['D5', ['Trickle-Truth']], b: ['D7', ['Implicit Trust']], basis: 'judgement',
-    why: 'The engagement record must sit outside the pipeline the intruder may control.' },
-  { id: 'X18', a: ['D8', ['Dojo-Trained']], b: ['D9', ['Single Point of Failure']], basis: 'judgement',
-    why: 'Live-fire team training presumes a team.' },
 ];
 
 /**
- * Dimension values the book's own tables require for each axiom, at their narrowest reading
- * (Chapter 2 mapping, Chapter 4 on Axiom 8, Chapter 7 Pattern 8, Appendix D). This is a screen,
+ * Dimension values the book's tables ask for per axiom (Chapter 2 mapping, Chapter 4 on Axiom 8,
+ * Chapter 7 Pattern 8, Appendix D). Pattern 8 names examples, not exclusive lists: read literally it
+ * wants D6 to be Event-Streamed for Axiom 3 and Bilateral / Consensus for Axiom 8. Where it conflicts
+ * with Appendix D or with Archetype A, which satisfies every axiom, the wider set is used. A screen,
  * not a proof: passing it is necessary on those tables and does not show that a deployment
  * satisfies the axiom. Axiom 1 is absent because Appendix D allows any identity model.
  */
@@ -137,40 +129,27 @@ export function count(rules: Exclusion[], values: (d: Dim) => readonly string[] 
   return walk(0);
 }
 
-type Assessment = {
-  total: number;
-  bookOnly: number;
-  coherent: number;
-  dropOne: { id: string; n: number }[];
-  screened: number;
-  openValues: Record<Dim, string[]>;
-};
-
-let assessed: Assessment | undefined;
-
-/** Counts at each step. The rules are constants, so the result is computed once per process. */
-export function assess(): Assessment {
-  if (assessed) return assessed;
-  const book = EXCLUSIONS.filter((r) => r.basis === 'book');
-  const judgement = EXCLUSIONS.filter((r) => r.basis === 'judgement');
-  const coherent = count(EXCLUSIONS);
-  const dropOne = judgement.map((r) => ({ id: r.id, n: count(EXCLUSIONS.filter((x) => x !== r)) }));
-  return (assessed = {
+/** Counts at each step for a rule set. */
+export function assess(rules: Exclusion[] = EXCLUSIONS) {
+  return {
     total: count([]),
-    bookOnly: count(book),
-    coherent,
-    dropOne,
-    screened: count(EXCLUSIONS, valuesPassingScreen),
+    bookOnly: count(rules.filter((r) => r.basis === 'book')),
+    coherent: count(rules),
+    dropOne: rules
+      .filter((r) => r.basis === 'judgement')
+      .map((r) => ({ id: r.id, n: count(rules.filter((x) => x !== r)) })),
+    screened: count(rules, valuesPassingScreen),
+    /** The screen if Pattern 8's D6 example for Axiom 8 were the only accepted value. */
+    exclusiveAxiom8: count(rules, (d) => (d === 'D6' ? ['Bilateral / Consensus'] : valuesPassingScreen(d))),
     openValues: Object.fromEntries(DIMS.map((d) => [d, valuesPassingScreen(d)])) as Record<Dim, string[]>,
-  });
+  };
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-export function renderTables(): string {
-  const r = assess();
+export function renderTables(rules: Exclusion[] = EXCLUSIONS, r = assess(rules)): string {
   const pct = (n: number) => `${((100 * n) / r.total).toFixed(n / r.total < 0.001 ? 3 : 1)}%`;
-  const worst = r.dropOne.reduce((m, x) => (x.n > m.n ? x : m));
+  const worst = [...r.dropOne].sort((x, y) => y.n - x.n)[0];
   const pairs = DIMS.flatMap((a, i) => DIMS.slice(i + 1).map((b) => [a, b] as const));
   const lines = [
     '### Counts',
@@ -182,13 +161,14 @@ export function renderTables(): string {
     `| After the author's judgement exclusions as well | ${fmt(r.coherent)} | ${pct(r.coherent)} |`,
     `| And passing the axiom screen | ${fmt(r.screened)} | ${pct(r.screened)} |`,
     '',
-    `Removing any single judgement exclusion moves the third row to at most ${fmt(worst.n)} (${worst.id}).`,
+    ...(worst ? [`Removing any single judgement exclusion moves the third row to at most ${fmt(worst.n)} (${worst.id}).`, ''] : []),
+    `If Axiom 8 accepted only Bilateral / Consensus on D6, the last row would be ${fmt(r.exclusiveAxiom8)}, and Archetype A would not be in it.`,
     '',
     '### Exclusions',
     '',
     '| ID | Values | Cannot pair with | Basis | Reason |',
     '|---|---|---|---|---|',
-    ...EXCLUSIONS.map((x) => `| ${x.id} | ${x.a[0]}: ${x.a[1].join(', ')} | ${x.b[0]}: ${x.b[1].join(', ')} | ${x.basis} | ${x.why} |`),
+    ...rules.map((x) => `| ${x.id} | ${x.a[0]}: ${x.a[1].join(', ')} | ${x.b[0]}: ${x.b[1].join(', ')} | ${x.basis} | ${x.why} |`),
     '',
     '### All 36 pairs',
     '',
@@ -198,7 +178,7 @@ export function renderTables(): string {
     `|---|${DIMS.slice(1).map(() => '---').join('|')}|`,
     ...DIMS.slice(0, -1).map((a) => `| **${a}** | ${DIMS.slice(1).map((b) => {
       if (!pairs.some(([x, y]) => x === a && y === b)) return '';
-      const ids = EXCLUSIONS.filter((x) => [x.a[0], x.b[0]].sort().join() === `${a},${b}`).map((x) => x.id);
+      const ids = rules.filter((x) => [x.a[0], x.b[0]].sort().join() === `${a},${b}`).map((x) => x.id);
       return ids.join(', ') || '·';
     }).join(' | ')} |`),
     '',

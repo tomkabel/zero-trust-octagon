@@ -150,7 +150,7 @@ The four traces reveal a taxonomy of losses that can be traced to specific dimen
 | **Fragility loss** | D9 (human continuity) failure | D | Entire response capability depends on a single unavailable human |
 | **Compliance-only loss** | D8 (organizational) failure | B | Architecture satisfies audits but fails under adversarial stress |
 
-**The total loss for any archetype is not the sum of individual dimension losses. It is the product of interactions.** Archetype B's total loss = breach loss × cascade loss × blindness loss × compliance-only loss — each amplifying the others. Archetype A's total loss is bounded by the architecture's design: breach loss is zero (Trickle-Truth), cascade loss is zero (BFT), blindness loss is zero (air-gapped pipeline), and compliance-only loss is zero (architecture is auditable by construction).
+**The total loss for any archetype is not the sum of individual dimension losses. It is the product of interactions.** Archetype B's total loss = breach loss × cascade loss × blindness loss × compliance-only loss — each amplifying the others. In Archetype A's trace each of these terms is zero: no real data leaves (Trickle-Truth), nothing cascades (BFT), and the air-gapped pipeline sees everything. That is the outcome of one scenario with a correct detection, not a guarantee. A wrong graft adds a loss of its own, synthetic data reaching a legitimate user.
 
 This multiplicative model explains why upgrading a single dimension in a low-maturity cluster produces diminishing returns: the other dimensions in the cluster continue to multiply the loss. Upgrading all dimensions in a cluster simultaneously — the approach recommended in Part IV — eliminates the multiplicative effect.
 

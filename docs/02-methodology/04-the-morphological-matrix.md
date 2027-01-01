@@ -105,7 +105,7 @@ That string is a precise architectural fingerprint — Archetype D, the "SaaS-Gl
 | **Micro-Friction** | Subtle step-up authentication and performance degradation for specific anomalous actions. Not a lockdown — just enough friction to deter casual probing and detect sophisticated actors. |
 | **Auto-Escalate to Human** | Detection triggers human-in-the-loop review. Webhook to Slack, pager, or incident channel. Effectiveness depends entirely on responder availability (D9). |
 | **Active Deception (Honeypot)** | Attacker is steered into a static decoy environment. Actions monitored, TTPs recorded. Classic honeypots are vulnerable to fingerprinting. |
-| **Trickle-Truth (Garbage Pollution)** | Attacker is seamlessly served LLM-generated, convincing-but-fake data through an adaptive garden environment. All buttons work. All data looks real. Detection is invisible to the attacker. Attacker exfiltrates and analyzes worthless data while revealing TTPs. |
+| **Trickle-Truth (Garbage Pollution)** | Attacker is seamlessly served LLM-generated, convincing-but-fake data through an adaptive garden environment. All buttons work. All data looks real. Detection is meant to be invisible to the attacker. Attacker exfiltrates and analyzes worthless data while revealing TTPs. |
 
 > **🟡 Key Insight:** Against a correctly identified attacker who does not notice, Trickle-Truth is the only violation response that combines no further data loss, no outage, and positive attacker intelligence. Both conditions can fail; [§6](./06-dimensions-response-to-human.md#when-the-garden-fails) covers what happens then. It inverts the attacker-defender cost asymmetry — the attacker wastes resources while the defender gains TTP profiles. However, it requires rich policy distribution (D6, Event-Streamed) and a live garden environment that adapts to attacker interests — a non-trivial engineering investment.
 
@@ -232,8 +232,8 @@ Cross-consistency assessment tests every pair of dimensions for values that cann
 |---|---:|
 | All combinations | 3,888,000 |
 | After the exclusions this book states | 2,401,344 |
-| After the author's judgement exclusions as well | 1,354,158 |
-| And passing the book's axiom tables at their narrowest reading | 912 |
+| After the author's judgement exclusions as well | 1,590,174 |
+| And passing the axiom screen built from the book's tables | 912 |
 
 Two points follow. First, coherent does not mean defensible: all four archetypes are coherent, and three of them fail most of the axioms. Second, the axioms set a floor without dictating a design. They nearly settle D3 and D4, and leave real choices on D2, D6, D8 and D9. Earlier editions said that "about a dozen" configurations were coherent and defensible. The published analysis does not support that number, and it is withdrawn.
 

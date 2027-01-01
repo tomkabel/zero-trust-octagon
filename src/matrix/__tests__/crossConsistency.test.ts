@@ -61,6 +61,20 @@ describe('cross-consistency assessment', () => {
     }
   });
 
+  it('stays usable when a reader rejects every judgement rule', () => {
+    const book = EXCLUSIONS.filter((r) => r.basis === 'book');
+    const text = renderTables(book);
+    expect(text).not.toContain('Removing any single judgement exclusion');
+    expect(text).toContain('### All 36 pairs');
+  });
+
+  // Why Pattern 8's D6 example for Axiom 8 is not used as an exclusive requirement.
+  it('would lose Archetype A if Axiom 8 accepted only Bilateral / Consensus on D6', () => {
+    expect(axiomsScreenedOut(ARCHETYPES.A)).toEqual([]);
+    expect(ARCHETYPES.A.D6).not.toBe('Bilateral / Consensus');
+    expect(result.exclusiveAxiom8).toBeLessThan(result.screened);
+  });
+
   it('only loses configurations as rules are added', () => {
     expect(count([])).toBeGreaterThan(result.bookOnly);
     expect(result.bookOnly).toBeGreaterThan(result.coherent);
@@ -72,7 +86,7 @@ describe('published text', () => {
   const figures = [result.total, result.bookOnly, result.coherent, result.screened].map((n) => n.toLocaleString('en-US'));
 
   it('Appendix H carries the generated tables (npm run matrix -- --write)', () => {
-    expect(doc('appendix/appendix-h-cross-consistency.md')).toContain(renderTables());
+    expect(doc('appendix/appendix-h-cross-consistency.md')).toContain(renderTables(EXCLUSIONS, result));
   });
 
   it('Chapter 4 quotes the computed counts', () => {

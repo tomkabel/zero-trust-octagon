@@ -208,7 +208,7 @@ Axioms 3, 4, and 7 require that every access pass an enforcement point holding a
 
 The axioms are reconciled by deciding the outcome before the partition:
 
-1. **Evaluate locally.** Enforcement points hold signed, versioned policy and evaluate it themselves, so losing the decision point does not by itself stop evaluation. Only inputs that must be fresh are affected.
+1. **Evaluate locally.** Enforcement points hold signed, versioned policy and evaluate it themselves, so losing the decision point does not by itself stop evaluation. The policy itself is one of the inputs that must be fresh, or an isolated enforcement point would keep honoring a right that was revoked centrally. Each signed policy version therefore carries an expiry no later than the shortest grace interval among the resources it governs. After that it can deny but not grant.
 2. **Give each resource class a grace interval.** A verdict issued before the partition stays valid until its own expiry. That interval is the Axiom 4 cadence, chosen by risk: zero for key release, payments, and administrative change; minutes for reading low-sensitivity data. Extending it during an incident is a violation. Choosing it beforehand is policy.
 3. **Then deny, narrowly.** After the interval the enforcement point denies. Corollary 6.2 forbids a denial that cascades, such as an account lockout that removes the responders. It does not forbid refusing one operation on one resource with a known recovery path.
 4. **Keep the emergency path off the failed dependency.** The quorum of Corollary 3.1 must work with the control plane down.
@@ -220,7 +220,7 @@ A design that claims no denial under any partition has quietly given up Axiom 4 
 A system can score green on all eight axioms and still fail in these ways:
 
 - **Misuse inside granted authority.** A service that may read invoices and write to a billing API is fed an invoice whose content steers it into sending secrets through that API. Every grant was bounded and every measurement was valid. Limits on content and data flow are needed in addition to limits on authority.
-- **Action faster than the verification interval.** Code injected into a process can take its secrets in milliseconds, inside a five-second window. Axiom 4 bounds how long an attacker keeps access, not whether the first action succeeds.
+- **Action faster than the modeled attack.** Axiom 4 sets the interval from the fastest compromise-to-use time in the threat model. An attack faster than that model, such as injected code that reads a process's secrets in milliseconds, finishes before the next check. Axiom 4 bounds how long an attacker keeps access, not whether the first action succeeds.
 - **Side channels.** Workloads that share a cache or a speculative execution unit exchange information over a path no enforcement point sees. Axiom 3 covers access paths; isolation from side channels is a hardware placement decision.
 - **A malicious but correctly attested peer.** Mutual verification shows that the other side runs the build it claims. A backdoor in that build is attested along with the rest.
 - **Shared policy defects.** All replicas apply the same wrong rule and agree.
@@ -246,7 +246,7 @@ The Octagon's eight axioms are the baseline definition. Earlier editions called 
 
 ### Axiom 12 — Algorithmic Impermanence
 
-> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's transition schedule shows why. In October 2026 it set disallowance of RSA and elliptic curves after 2035. On 30 December 2026 it moved that date to the end of 2027 for P-256 and Ed25519, and to a planned end of 2032 for the rest.
+> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's transition schedule shows why. In October 2026 it set disallowance of RSA and elliptic curves after 2035. On 30 December 2026 it moved that date to the end of 2027 for elliptic curves below 384 bits, including P-256 and Ed25519, and to a planned end of 2032 for RSA and the larger curves.
 
 ### Axiom 13 — Architectural Polymorphism
 

@@ -6,7 +6,7 @@ coverAlt: "Illustration: an arc of five dials for response, distribution, observ
 # 6. Dimensions 5-9: Response, Distribution, Observability, Posture, Continuity
 
 > **Learning Objectives**
-> - Evaluate violation response strategies from Hard Deny through Trickle-Truth and explain why Trickle-Truth is the only mechanism that simultaneously achieves zero data loss, zero business impact, and positive intelligence
+> - Evaluate violation response strategies from Hard Deny through Trickle-Truth and explain why Trickle-Truth, when the detection is right, is the only mechanism that avoids further data loss and outage while yielding intelligence
 > - Design a garden environment for Trickle-Truth: LLM fake data pipeline, session grafting protocol, garbage pollution rate, and event-stream integration
 > - Compare policy distribution mechanisms and explain why Event-Streamed is prerequisite to Trickle-Truth
 > - Assess observability trust levels and design an independent verification path
@@ -52,7 +52,7 @@ The classic honeypot: a decoy environment with fake data, isolated from producti
 
 ### Trickle-Truth — Full Specification
 
-**Trickle-Truth**[↗](../appendix/appendix-c-glossary.md#trickle-truth) is the most sophisticated violation response in the matrix. It eliminates the attacker's ability to determine whether they have been detected, transforms the attack into an intelligence-gathering operation, and reduces data loss to zero. It is described here as a formal architectural specification.
+**Trickle-Truth**[↗](../appendix/appendix-c-glossary.md#trickle-truth) is the most sophisticated violation response in the matrix. It aims to keep the attacker from learning they have been detected, turns the attack into an intelligence-gathering operation, and stops further data loss once the session has no production authority. None of this is guaranteed: [When the Garden Fails](#when-the-garden-fails) covers attackers who notice and legitimate users grafted by mistake. It is described here as a formal architectural specification.
 
 **Name origin:** From behavioral economics — revealing truth in small, misleading doses rather than all at once. The attacker receives a stream of data that looks truthful but is entirely synthetic.
 
@@ -485,7 +485,7 @@ To assess your D9 posture, ask:
 
 ## Key Takeaways
 
-1. **Trickle-Truth is the only violation response that simultaneously achieves zero data loss, zero business impact, and positive attacker intelligence. It requires event-streamed policy distribution (D6) and a live garden environment — but inverts the attacker-defender cost asymmetry.**
+1. **Trickle-Truth is the only violation response that can avoid further data loss and outage while yielding attacker intelligence, and only when the detection is right. A wrong graft harms a legitimate user. It requires event-streamed policy distribution (D6) and a live garden environment — but inverts the attacker-defender cost asymmetry.**
 2. **Hard Deny violates Axiom 6 (Byzantine Fault Tolerance) because the defensive response cascades into business damage. The attacker who triggers a Hard Deny has succeeded in causing an outage even if they never exfiltrated data.**
 3. **The event stream that distributes policy is itself a zero-trust consumer — it must be secured by hardware-attested producers, signed events, and independent observation, or it becomes the single point of architectural failure.**
 4. **D8 (Fused organizational posture) is the highest-ROI upgrade in the matrix — it costs zero dollars and produces outsized improvements in MTTD/MTTR. D9 (Human Continuity) is the most universally overlooked dimension, and single-human architectures have bimodal response distributions that produce false confidence.**

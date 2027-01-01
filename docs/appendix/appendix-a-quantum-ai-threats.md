@@ -34,7 +34,7 @@ The NIST statuses govern NIST-approved cryptography for federal use. For everyon
 | NIST FIPS 203/204/205 PQC Standards | August 2024 | ML-KEM (key encapsulation), ML-DSA (digital signatures), SLH-DSA (hash-based signatures) standardized |
 | CNSA 2.0: Software/firmware signing | Prefer by 2025, exclusive by 2030 | National security systems (NSS) support and prefer CNSA 2.0, then use it exclusively |
 | CNSA 2.0: Web browsers/servers, cloud services | Prefer by 2025, exclusive by 2033 | Same two-step rule for NSS |
-| First CAVP PQC Certifications | January 2026 | CIQ NSS and SafeLogic modules received CAVP certification covering ML-KEM and ML-DSA — *but these are NOT FIPS 140-3 validated* |
+| First CAVP PQC Certifications | January 2026 | CIQ NSS and SafeLogic modules received CAVP certification covering ML-KEM and ML-DSA. CAVP tests algorithms; it is not a FIPS 140-3 module validation |
 | CNSA 2.0: Traditional networking equipment (VPNs, routers) | Prefer by 2026, exclusive by 2030 | Same two-step rule for NSS |
 | FIPS 140-2 → FIPS 140-3 Transition Complete | September 21, 2026 | All newly procured or renewed cryptographic modules must carry FIPS 140-3 compliant validation |
 | CNSA 2.0: Operating systems | Prefer by 2027, exclusive by 2033 | Same two-step rule for NSS |
@@ -58,7 +58,7 @@ The schedule also makes the case for crypto-agility (Axiom 12). The published en
 
 The overlap produces four structural risks beyond the cryptographic migration itself:
 
-1. **Compliance deadlock:** A system that achieves ZTA Target-Level in 2027 must maintain cryptographic compliance under FIPS 140-3 (validated modules, today validated for classical algorithms) while the approval of those algorithms runs out and PQC modules are still not available in validated form (see below). A validated module does not make a disallowed algorithm allowed, so the system needs both a valid module and an algorithm that is still approved, and for PQC it may not yet be able to get both.
+1. **Compliance deadlock:** A system that achieves ZTA Target-Level in 2027 must maintain cryptographic compliance under FIPS 140-3 while the approval of its classical algorithms runs out. Validated modules with PQC algorithms now exist (see below), but a validation covers one specific product. A validated module does not make a disallowed algorithm allowed, so every component needs both a valid module and an algorithm that is still approved, and a given TPM, mesh, or identity provider may not yet offer both.
 
 2. **International divergence:** NIST's PQC timeline applies to U.S. federal systems. EU (EUCC), UK (NCSC), and other national cryptographic authorities publish independent PQC roadmaps on independent schedules. A zero-trust architecture spanning jurisdictions must reconcile multiple PQC migration timelines that may differ by 2-5 years. Systems deployed globally in 2027 may need to support three different cryptographic profiles simultaneously: U.S. classical (current), U.S. PQC (future), and EU/UK PQC (different algorithms, different transition dates).
 
@@ -73,7 +73,7 @@ The practical consequence is unchanged:
 3. This includes TPM attestation chains, SPIFFE SVID signatures, mTLS cipher suites, WebAuthn credentials, policy-hash verification — every cryptographic primitive that ZTA depends on.
 4. PQC keys and signatures are far larger than their classical equivalents: an ML-DSA signature is 2,420-4,627 bytes against 64 bytes for ECDSA P-256 (about 38-72×). This affects performance, network bandwidth, and certificate chain management [DR-§3.2].
 
-**As of May 2026, NO FIPS 140-3 validated PQC module exists.** [DR-§3.2] NIST's own projection (summer/fall 2025, presented at the PKI Consortium PQC Conference in Austin) was not met. The first validated module has no fixed closing date. Organizations that defer PQC planning until the first validated module appears will compress an already-constrained migration timeline — cryptographic migration cycles average 7-10 years across enterprise environments, so work started in 2026 would finish in 2033-2036, after the planned 2032 disallowance.
+**FIPS 140-3 validated modules with PQC algorithms exist, but coverage is per product.** NIST's CMVP [certificate #5282](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5282), a hardware security module validated on 20 May 2026, lists ML-DSA and ML-KEM among its approved algorithms. Earlier editions said that no such module existed. NIST had projected the first for summer or fall 2025. Check the CMVP register for each module you depend on. Waiting until every component has one compresses an already-constrained migration timeline — cryptographic migration cycles average 7-10 years across enterprise environments, so work started in 2026 would finish in 2033-2036, after the planned 2032 disallowance.
 
 **The action window for PQC migration in zero-trust is now.** Inventory and the move off P-256 and Ed25519 belong in 2027; the move to PQC has to be complete before the end of 2032 on NIST's current plan. Infrastructure procured in 2026 will be receiving firmware updates until 2030-2032. The migration must be planned and funded before the hardware procurement cycle locks in non-PQC silicon. Dual-stack cryptography — conventional and PQC in parallel — is the correct strategy, but the overlap has an end date: after an algorithm is disallowed, NIST allows it only as one component of a hybrid or dual scheme whose other component is approved.
 
@@ -280,7 +280,7 @@ Against an AI adversary, the architectural defense is fundamentally different fr
 |--------|----------------|---------------------|
 | AI-generated behavioral deepfakes | Already here | Anchor behavioral signals to hardware attestation. Cross-reference identity with cryptographic provenance. |
 | AI-generated attack chain orchestration | 1-2 years | Implement dual-pipeline observability (D7). Automate initial response (D9) to match AI reaction speed. |
-| P-256 and Ed25519 disallowed (NIST schedule) | After December 31, 2027 | Inventory every use. Move to ML-DSA and ML-KEM, or to P-384 or RSA as an interim step. |
+| Curves below 384 bits, including P-256 and Ed25519, disallowed (NIST schedule) | After December 31, 2027 | Inventory every use. Move to ML-DSA and ML-KEM, or to P-384 or RSA as an interim step. |
 | CRQC capable of 256-bit ECDHE | 5-8 years | Begin inventory of all asymmetric keys in the infrastructure. Plan dual-stack certificate hierarchy. |
 | CRQC capable of TPM attestation forgery | 8-12 years | Advocate for PQC-supporting TPM firmware in procurement cycles today. Hardware deployed now will be in service when this threat arrives. |
 

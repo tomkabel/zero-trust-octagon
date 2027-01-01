@@ -214,11 +214,11 @@ coverAlt: "Illustration: a shelf of geometric crystal specimens arranged like a 
 
 **Thin Perimeter fallacy** — The mistaken belief that an identity-aware proxy at the network edge constitutes sufficient enforcement. Flawed because SaaS platforms bypass the proxy entirely.
 
-**Trickle-Truth** — D5 violation response. The attacker is seamlessly migrated to a synthetic environment serving convincing but fake data. The only response achieving zero data loss, zero business impact, and positive intelligence simultaneously.
+**Trickle-Truth** — D5 violation response. The attacker is seamlessly migrated to a synthetic environment serving convincing but fake data. The only response that can avoid further data loss and outage while yielding intelligence, provided the detection is correct; a wrong graft feeds false data to a legitimate user.
 
 **Trust Decay** — D2 value. The trust score begins degrading from the moment of authentication. Continuous, invisible re-verification is required to maintain access.
 
-**Truth Pipeline** — The air-gapped, cryptographically verified observability infrastructure that provides mathematically certain telemetry. Receives data via unidirectional data diode from heterogeneous observers.
+**Truth Pipeline** — The air-gapped, cryptographically verified observability infrastructure that provides tamper-evident telemetry. Receives data via unidirectional data diode from heterogeneous observers.
 
 ## U
 

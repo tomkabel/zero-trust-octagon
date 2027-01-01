@@ -70,7 +70,7 @@ The eight Octagon axioms (Axioms 1-8) were extended through adversarial peer rev
 
 ### Axiom 12: Algorithmic Impermanence
 
-**What it adds:** Algorithm migration is a continuous operation, not a flag-day transition. NIST's PQC schedule, revised on 30 December 2026 (P-256 and Ed25519 disallowed after 2027; the remaining quantum-vulnerable public-key algorithms planned for disallowance after 2032), places several migrations inside the design lifetime.
+**What it adds:** Algorithm migration is a continuous operation, not a flag-day transition. NIST's PQC schedule, revised on 30 December 2026 (elliptic curves below 384 bits, including P-256 and Ed25519, disallowed after 2027; RSA and the larger curves planned for disallowance after 2032), places several migrations inside the design lifetime.
 
 ### Axiom 13: Architectural Polymorphism
 
@@ -100,7 +100,7 @@ The eight axioms will not change. How they are implemented will.
 
 Axiom 7 (Epistemic Integrity) depends entirely on cryptographic signatures and hardware attestation. A cryptographically relevant quantum computer (CRQC) — expected in the 2028-2032 timeframe — would break the ECDSA and RSA signatures that secure virtually every current TPM, IDP token, and certificate chain.
 
-This is not a future problem. It is a design constraint for architectures being built today, because the migration to post-quantum cryptography (PQC) will take 5-10 years, and the NIST schedule below allows about six for the whole of it and one for P-256 and Ed25519. The National Institute of Standards and Technology (NIST) has standardized three primary PQC algorithms:
+This is not a future problem. It is a design constraint for architectures being built today, because the migration to post-quantum cryptography (PQC) will take 5-10 years, and the NIST schedule below allows about six for the whole of it and one for elliptic curves below 384 bits, including P-256 and Ed25519. The National Institute of Standards and Technology (NIST) has standardized three primary PQC algorithms:
 
 | NIST Standard | Algorithm | Purpose | Replaces |
 |--------------|-----------|---------|----------|
@@ -160,9 +160,9 @@ The PQC transition timeline intersects each archetype's implementation pathway a
 | NIST FIPS 203/204/205 published | 2024 | Begin dual-stack design | Monitor vendor support | Monitor CI/CD toolchain updates | Monitor hardware key compatibility |
 | CNSA 2.0 (National Security Systems): software/firmware signing and web/cloud support and prefer | 2025 | Sign new software and firmware with CNSA 2.0 algorithms | N/A (non-NSS) | N/A | N/A |
 | PQC support in mainstream CAs and IDPs | 2026-2027 | Certificate chains begin transition | Plan IDP PQC certificate rotation | Evaluate SPIFFE/SPIRE PQC support | Begin SaaS PQC readiness audit |
-| NIST: P-256 and Ed25519 deprecated | Now (December 30, 2026) | Inventory TPM, SVID, and policy-signing keys | Inventory IDP, token, and certificate algorithms | Inventory SPIFFE and CI/CD signing keys | Inventory hardware keys and SaaS credentials |
+| NIST: curves below 384 bits (P-256, Ed25519) deprecated | Now (December 30, 2026) | Inventory TPM, SVID, and policy-signing keys | Inventory IDP, token, and certificate algorithms | Inventory SPIFFE and CI/CD signing keys | Inventory hardware keys and SaaS credentials |
 | **DoD full ZTA implementation deadline** | **September 2027** | Architecture must be operational; P-256 exit runs alongside | Operational architecture target; P-256 exit cannot wait for year 2 | Operational architecture target; P-256 exit runs alongside | N/A (solo operator) |
-| NIST: P-256 and Ed25519 disallowed (legacy use only) | After December 31, 2027 | Signing and key establishment on PQC, or P-384/RSA as interim | Same | Same, including CI/CD signing | Re-enroll ES256 credentials where another algorithm is supported |
+| NIST: curves below 384 bits (P-256, Ed25519) disallowed (legacy use only) | After December 31, 2027 | Signing and key establishment on PQC, or P-384/RSA as interim | Same | Same, including CI/CD signing | Re-enroll ES256 credentials where another algorithm is supported |
 | NIST: RSA and P-384+ deprecated | After December 31, 2028 | Retire interim algorithms on PQC schedule | Begin PQC transition | Complete PQC transition for signing paths | Hardware key replacement cycle |
 | EO 14412: PQC for federal high value assets and high impact systems | 2030 (key establishment), 2031 (signatures) | Applies to covered federal systems | N/A unless in scope | N/A unless in scope | N/A |
 | NIST: quantum-vulnerable public-key algorithms disallowed | After December 31, 2032 (planned) | No standalone classical algorithms | No standalone classical algorithms | No standalone classical algorithms | No standalone classical algorithms |
@@ -243,7 +243,7 @@ Build toward the Octagon. The rest is implementation detail.
 
 1. **The cross-archetype decision matrix maps pain to first move. It is the book's most practical output — identify your pain, read the corresponding row, act.**
 2. **Run the Octagon audit annually or on any structural change — new platform, new org structure, or post-incident. Drift accumulates silently; the audit catches it.**
-3. **The quantum and AI future does not change the axioms. It changes the implementation: algorithms, key sizes, and attestation chains. Inventory P-256 and Ed25519 use now; both are disallowed after 2027 on NIST's schedule. Build dual-stack crypto today. Anchor behavioral signals to hardware roots.**
+3. **The quantum and AI future does not change the axioms. It changes the implementation: algorithms, key sizes, and attestation chains. Inventory elliptic curves below 384 bits now, P-256 and Ed25519 first; all of them are disallowed after 2027 on NIST's schedule. Build dual-stack crypto today. Anchor behavioral signals to hardware roots.**
 4. **The hardest dimension to upgrade — D8 (Organizational Posture) — is also the highest-ROI. A fused, blameless, presumptively-wrong culture costs nothing and produces outsized architectural resilience.**
 
 ---

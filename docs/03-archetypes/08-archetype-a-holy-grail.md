@@ -117,7 +117,7 @@ The architecture stress-tests itself against this exact attack pattern in the Do
 - Defender resources expended: LLM inference cost for 47 minutes of synthetic data generation (~$45 at current cloud rates for a modest deployment).
 - Intelligence yield: Full TTP profile, tool fingerprints, interest pattern analysis.
 
-In this scenario the attacker paid more for the attack than the defender paid to defend, counting the marginal cost of one engagement. The garden itself costs $500K or more per year to run ([§7, Pattern 6](../02-methodology/07-meta-patterns.md#pattern-6-the-cost-floors)).
+Whether the attacker paid more than the defender depends on assumptions the trace does not fix. Counting operator time alone, 47 minutes costs more than $45 once the operator's time is worth about $57 per hour. An automated attacker may pay less. That also compares only the marginal cost of one engagement. The garden itself costs $500K or more per year to run ([§7, Pattern 6](../02-methodology/07-meta-patterns.md#pattern-6-the-cost-floors)).
 
 **What this trace assumes.** The detection was right, the attacker did not test the environment, and the session belonged to a person rather than to a service that other systems depend on. At the 87% confidence used here, roughly one graft in eight would hit a legitimate user if that figure were calibrated. [§6: When the Garden Fails](../02-methodology/06-dimensions-response-to-human.md#when-the-garden-fails) covers the other outcomes and the sessions that must never be grafted.
 
@@ -153,13 +153,13 @@ The operational rhythm that emerges from this trade-off is distinct from any oth
 
 ## Emergent Property: The Attack-Absorption Capacity
 
-Archetype A's architecture produces a property that no other archetype achieves: **attack-absorption capacity.** Because Trickle-Truth does not stop the attacker but instead converts the attack into an intelligence-gathering operation, the system can sustain multiple simultaneous attacks without degradation.
+Archetype A's architecture produces a property that no other archetype achieves: **attack-absorption capacity.** Because Trickle-Truth does not stop the attacker but instead converts the attack into an intelligence-gathering operation, the system can sustain multiple simultaneous attacks without a lockout for each one.
 
 In a traditional architecture (Archetype B), each Hard Deny is a discrete business-impacting event. Two simultaneous attacks mean two simultaneous lockout cascades. The system's capacity to absorb attacks is exactly one — past that, the business impact multiplies beyond the operations team's capacity to respond.
 
-In Archetype A, the system can sustain an arbitrary number of simultaneous attacks — limited only by the LLM inference capacity allocated to the garden environment and the event-stream throughput for propagating policy transitions. Ten attackers can be simultaneously deceived in ten parallel garden sessions, each receiving internally consistent but entirely synthetic data. None learn they have been detected. None impact the business. The bottleneck is compute, not operational capacity.
+In Archetype A, the limit on simultaneous attacks is the LLM inference capacity allocated to the garden environment and the event-stream throughput for propagating policy transitions. Ten attackers can be simultaneously deceived in ten parallel garden sessions, each receiving internally consistent but entirely synthetic data. A capable attacker may recognize the garden, which ends the intelligence but exposes no data, because production authority is already gone. Each graft also carries a false-positive risk, so more grafts mean more chances of harming a legitimate user. For correctly detected attacks, the bottleneck is compute, not operational capacity.
 
-This changes the economics of defense at scale. A well-resourced adversary running a coordinated multi-vector campaign against Archetype A faces the same outcome as a lone attacker: they expend resources, reveal TTPs, and receive no real data. The architecture scales to match the attacker's scale. This is a property no detection-and-response model can achieve, because detection-and-response scales with human operations capacity, which is always finite.
+This changes the economics of defense at scale. A well-resourced adversary running a coordinated multi-vector campaign against Archetype A faces much the same outcome as a lone attacker for every session that is detected: they expend resources, reveal TTPs, and receive no real data. Sessions that are not detected gain nothing from the garden. Conventional detection-and-response scales less well, because it grows with human operations capacity, which is always finite.
 
 ---
 
@@ -169,7 +169,7 @@ The event stream is the nervous system of Archetype A. When a `transition:trickl
 
 1. **Producer attestation:** Every event producer — every PDP, every observer, every policy controller — must hardware-attest before it can publish to the stream. The event bus refuses publications from producers that cannot present a valid, fresh attestation report.
 2. **Event-level signatures:** Every individual event is signed by its producer. Consumers verify the signature before applying the policy change. A consumer that receives an unsigned event — or one signed by an unknown producer — treats it as hostile and logs the divergence.
-3. **Independent stream observation:** A separate, air-gapped observer watches the event stream for anomalies: unexpected publication volumes, schema violations, producers publishing from unknown attestation states, events that arrive in impossible sequences. The independent observer is the analog of the Truth Pipeline for the event stream — a mathematically certain watcher of the watcher.
+3. **Independent stream observation:** A separate, air-gapped observer watches the event stream for anomalies: unexpected publication volumes, schema violations, producers publishing from unknown attestation states, events that arrive in impossible sequences. The independent observer is the analog of the Truth Pipeline for the event stream — a tamper-evident watcher of the watcher.
 4. **Consumer-local verification:** No PEP trusts the event stream. Each consumer cryptographically verifies every event independently. The event bus is an untrusted relay — a transport medium, not an authority.
 
 This quad-layered integrity model breaks the infinite regress. The event stream is the system's most sensitive surface, and it is secured by the same architectural patterns as every other surface: attestation, observation, verification, and zero intrinsic trust.
@@ -180,7 +180,7 @@ This quad-layered integrity model breaks the infinite regress. The event stream 
 
 1. **Archetype A satisfies all eight Octagon axioms. It is the only archetype that does — and the cost is extreme engineering maturity and continuous self-quarantine attrition.**
 2. **Trickle-Truth inverts the attacker-defender cost model. The attacker expends resources on fake data while the defender gains intelligence. A capable attacker may still detect the garden, so production authority must be removed before the graft.**
-3. **The air-gapped Truth Pipeline provides mathematically certain observability — but it must be physically isolated from the production network via data diodes, or the attacker gains a path to compromise it.**
+3. **The air-gapped Truth Pipeline provides tamper-evident observability — but it must be physically isolated from the production network via data diodes, or the attacker gains a path to compromise it.**
 4. **The event stream that distributes policy is a critical trust surface. In Archetype A, it is secured by hardware-attested producers and independent observation — breaking the infinite regress.**
 
 ---
