@@ -17,11 +17,11 @@ coverAlt: "Illustration: eight glowing stones arranged as a ring, each bearing o
 
 ## Why Axioms?
 
-An axiom is a statement accepted as true without proof, from which other statements are logically derived. In geometry, "two points determine a line" is an axiom — you do not prove it, you accept it as the foundation and build geometry on top. A zero-trust architecture needs the same kind of foundation: a set of core irreducible statements that, if satisfied, guarantee baseline zero-trust behavior. Additional specialized statements (Axioms 9-13) extend this foundation for emerging threats and organizational contexts.
+An axiom is a statement accepted as true without proof, from which other statements are logically derived. In geometry, "two points determine a line" is an axiom — you do not prove it, you accept it as the foundation and build geometry on top. A zero-trust architecture needs the same kind of foundation: a set of core statements that define baseline zero-trust behavior. Additional specialized statements (Axioms 9-13) extend this foundation for emerging threats and organizational contexts.
 
 The eight axioms presented here — the Octagon — were developed through a systematic first-principles analysis that stripped away every vendor name, every product feature, and every implementation pattern, asking only: *"What must be true about any system that claims to distrust by default, verify continuously, and survive the compromise of its own components?"*
 
-The result is not a framework. It is a requirement specification. Any architecture that satisfies all eight core axioms is zero-trust. Any architecture that fails one is not. The rest of this book is about understanding what that means in practice.
+The result is not a framework. It is a requirement specification. Any architecture that fails one of the eight core axioms is not zero-trust. An architecture that satisfies all eight meets the definition of zero-trust used in this book, which is a narrower claim than being secure: [What the Axioms Do Not Cover](#what-the-axioms-do-not-cover) lists failures that survive full compliance. The rest of this book is about understanding what that means in practice.
 
 **Note:** The eight Octagon axioms form the baseline requirement set for current deployments. Axioms 9–13 (Hendecagon and Tridecagon) extend this foundation for quantum-era and AI-speed threat modeling. See §2.4 (Beyond the Octagon) for the distinction between the current deployment mandate and the future research frontier.
 
@@ -55,6 +55,8 @@ If Axiom 1 says "don't trust the entity," Axiom 2 says "don't trust the policy e
 
 **Corollary 2.3:** Policy conflict must be detectable. Overlapping rules that produce ambiguous outcomes are a violation. The policy set must be consistent as a logical system.
 
+**Corollary 2.4:** A learned model is an input to policy, not the policy. A behavioral score or anomaly verdict may not reproduce bit for bit, so the system records the score, the model version, and a signature as an attested input (Axiom 7), and the deterministic policy is replayed against that record. Replay proves that the policy handled the score correctly. It does not prove that the score was right.
+
 ---
 
 ### Axiom 3: Unbypassable Mediation
@@ -66,6 +68,8 @@ The original formulation of this axiom was "Separation of Policy Decision from E
 The true invariant is not *who* enforces but *whether enforcement is escapable*.
 
 **Corollary 3.1:** Backdoors, administrative bypasses, and emergency override paths are mediation paths. They must invoke the same evaluation function as normal access, producing audited, non-repudiable decisions — even if the decision is always "allow" by design.
+
+Mediated does not mean dependent on the normal path. A policy defect that denies every administrator also denies the people who would fix it. The emergency path therefore needs its own small, separately versioned policy and its own quorum of hardware-held keys, so that a fault in the main policy cannot lock it.
 
 **Corollary 3.2:** The mediation boundary must be continuous. A network perimeter is not a mediation boundary if once inside it, entities communicate freely. Mediation extends to every interaction.
 
@@ -97,6 +101,8 @@ The original formulation — "Least Privilege with Minimal Blast Radius" — inc
 
 **Corollary 5.2:** Authority is a mathematically complete set of permitted state transitions. If an action is not explicitly in the set, it is denied.
 
+**Scope of "calculable."** The bound applies to what the enforcement point will permit for a credential, which is a finite set the policy can enumerate. It is not a prediction of what a program will do inside that set, which is undecidable in general. Where a grant reaches an interpreter, such as a SQL endpoint, an infrastructure-as-code service, or an LLM agent, the vector must cover everything that interpreter may do with its own permissions. A deployment role that can create an administrator role already holds administrator authority.
+
 **Corollary 5.3:** A credential that grants access to "all resources in namespace X" violates this axiom unless the contents of namespace X are themselves bounded and immutable at authorization time.
 
 ---
@@ -110,6 +116,8 @@ The original formulation was "Assume Breach with Auditability" — a mindset, no
 **Corollary 6.1:** Every access decision must produce a non-repudiable, timestamped, integrity-protected audit record that outlives the compromise of the system that produced it.
 
 **Corollary 6.2:** A defensive action — a Hard Deny, a session revocation, a node quarantine — must not itself become a Byzantine fault. Locking out legitimate users in response to an attack is the system harming itself on behalf of the attacker.
+
+**The bound N is a design parameter.** State it for each quorum: classical Byzantine agreement needs at least 3N + 1 replicas to tolerate N arbitrary faults. The bound assumes independent faults. Identical replicas running the same policy fail together on the same defect, so replication adds nothing against a policy bug. Diversity of implementation, staged policy rollout, and the emergency path of Corollary 3.1 cover that case.
 
 **Corollary 6.3:** The system must detect divergence between independent observers and surface it as a security event. If one observer says "normal" and another says "anomalous," the system does not choose — it escalates.
 
@@ -125,6 +133,8 @@ This axiom was missing from the original formulation and was added during peer r
 
 **Corollary 7.2:** The provenance chain must be end-to-end verifiable. From the silicon root through the firmware, kernel, runtime, and application — each layer attests to the integrity of the layer above it.
 
+**Provenance is not truth.** A valid attestation shows which code was measured, and when. It does not show that the process memory is still clean or that the content it reports is correct. An attested parser can be steered by a malicious document and sign what it then emits. Axiom 7 removes forged inputs; Axioms 4 and 5 limit what an honest-looking but compromised source can do.
+
 **Corollary 7.3:** Behavioral provenance — "this user's typing pattern matches their baseline" — is signal, not proof. Behavioral signals may trigger denial when violated but cannot independently authorize access without cryptographic provenance alongside them.
 
 ---
@@ -132,6 +142,8 @@ This axiom was missing from the original formulation and was added during peer r
 ### Axiom 8: Bilateral Symmetry — Mutual Verification
 
 > Trust evaluation is inherently bidirectional. The requesting entity must prove its state to the resource, and the resource must prove its state to the requesting entity, prior to any data exchange.
+
+This axiom follows from Axiom 1 if "entity" is read to include the resource. It is stated separately because designs routinely apply Axiom 1 to the requester alone, and an audit that does not ask the second question does not find the gap.
 
 Zero-trust is traditionally presented as protecting resources from untrusted requesters. But the inverse is equally critical: the requester must verify the resource before sending sensitive data. A client that sends protected health information to a server it has not verified is trusting the server intrinsically — violating Axiom 1. A microservice that forwards a payment token to an upstream it has not attested is gambling.
 
@@ -176,9 +188,49 @@ The eight axioms do not map one-to-one to architectural dimensions. Each axiom t
 
 ---
 
+## Assumptions
+
+The axioms do not remove trust from a system. They move it into a short list that can be named and examined. Every claim in this book that an architecture "satisfies the Octagon" rests on these assumptions:
+
+| Assumption | What happens if it is false |
+|---|---|
+| The trust anchor (D1) is authentic: fabrication, vendor root keys, and early boot code are sound. | Every attestation below it can be valid and wrong. The Distributed anchor reduces this to a threshold of independent vendors; nothing reduces it to zero. |
+| No more than N components of a quorum are malicious, and their faults are independent. | Agreement is reached on a bad verdict. |
+| The cryptographic algorithms in use are unbroken. | Provenance proofs can be forged (Axioms 11 and 12). |
+| Clocks are synchronized within a known error. | Expiry, and with it Axiom 4, loses its meaning. |
+| The written policy expresses what the organization intends. | The system enforces the mistake perfectly. |
+
+Axiom 1 applies to everything above this list. It cannot apply to the list itself.
+
+## When the Network Partitions
+
+Axioms 3, 4, and 7 require that every access pass an enforcement point holding a fresh, attested verdict. Axiom 6 requires that the defense not become the outage. When an enforcement point loses contact with the policy decision point or the attestation verifiers for longer than the verification interval, it can keep access fresh or keep it available, not both. This is the consistency and availability trade-off of the CAP theorem, and no arrangement of components removes it. An attacker who can drop control-plane traffic can also cause it deliberately.
+
+The axioms are reconciled by deciding the outcome before the partition:
+
+1. **Evaluate locally.** Enforcement points hold signed, versioned policy and evaluate it themselves, so losing the decision point does not by itself stop evaluation. The policy itself is one of the inputs that must be fresh, or an isolated enforcement point would keep honoring a right that was revoked centrally. Each signed policy version therefore carries an expiry no later than the shortest grace interval among the resources it governs. After that it can deny but not grant.
+2. **Give each resource class a grace interval.** A verdict issued before the partition stays valid until its own expiry. That interval is the Axiom 4 cadence, chosen by risk: zero for key release, payments, and administrative change; minutes for reading low-sensitivity data. Extending it during an incident is a violation. Choosing it beforehand is policy.
+3. **Then deny, narrowly.** After the interval the enforcement point denies. Corollary 6.2 forbids a denial that cascades, such as an account lockout that removes the responders. It does not forbid refusing one operation on one resource with a known recovery path.
+4. **Keep the emergency path off the failed dependency.** The quorum of Corollary 3.1 must work with the control plane down.
+
+A design that claims no denial under any partition has quietly given up Axiom 4 or Axiom 7. Axiom 9 (Functional Preservation) asks for the grace intervals to be as long as risk allows; it cannot ask for more.
+
+## What the Axioms Do Not Cover
+
+A system can score green on all eight axioms and still fail in these ways:
+
+- **Misuse inside granted authority.** A service that may read invoices and write to a billing API is fed an invoice whose content steers it into sending secrets through that API. Every grant was bounded and every measurement was valid. Limits on content and data flow are needed in addition to limits on authority.
+- **Action faster than the modeled attack.** Axiom 4 sets the interval from the fastest compromise-to-use time in the threat model. An attack faster than that model, such as injected code that reads a process's secrets in milliseconds, finishes before the next check. Axiom 4 limits how long an attacker keeps access only if a later check detects the compromise and access is then revoked. Code that changes a process's memory without changing what is measured can pass the next check too.
+- **Side channels.** Workloads that share a cache or a speculative execution unit exchange information over a path no enforcement point sees. Axiom 3 covers access paths; isolation from side channels is a hardware placement decision.
+- **A malicious but correctly attested peer.** Mutual verification shows that the other side runs the build it claims. A backdoor in that build is attested along with the rest.
+- **Shared policy defects.** All replicas apply the same wrong rule and agree.
+- **Broken algorithms.** Axioms 11 and 12 address this and are not part of the eight.
+
+---
+
 ## Beyond the Octagon: Hendecagon and Tridecagon
 
-The Octagon's eight axioms are the stable, peer-reviewed foundation — individually necessary and collectively sufficient for any architecture to be zero-trust. But the refinement process that produced Axioms 7 and 8 did not stop at eight. Adversarial stress-testing against quantum computing threats and AI-speed adversaries revealed additional invariants that an architecture must satisfy to survive the next decade of threat evolution. These are not yet formalized with corollaries — they are forward-looking extensions, acknowledged here and explored fully in [§18: Decision Matrix, Forward-Looking Axioms, and Conclusion](../04-synthesis/18-decision-matrix-and-conclusion.md).
+The Octagon's eight axioms are the baseline definition. Earlier editions called them "individually necessary and collectively sufficient"; the second half of that claim is withdrawn, because this section itself lists properties the eight do not provide. The refinement process that produced Axioms 7 and 8 did not stop at eight. Adversarial stress-testing against quantum computing threats and AI-speed adversaries revealed additional invariants that an architecture must satisfy to survive the next decade of threat evolution. These are not yet formalized with corollaries — they are forward-looking extensions, acknowledged here and explored fully in [§18: Decision Matrix, Forward-Looking Axioms, and Conclusion](../04-synthesis/18-decision-matrix-and-conclusion.md).
 
 ### Axiom 9 — Functional Preservation
 
@@ -194,7 +246,7 @@ The Octagon's eight axioms are the stable, peer-reviewed foundation — individu
 
 ### Axiom 12 — Algorithmic Impermanence
 
-> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's post-quantum cryptography migration timeline (RSA/ECC deprecation by 2030, disallowance by 2035) makes this an operational requirement within the architecture's design lifetime.
+> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's transition schedule shows why. In October 2026 it set disallowance of RSA and elliptic curves after 2035. On 30 December 2026 it moved that date, for applying new protection, to the end of 2027 for elliptic curves below 384 bits, including P-256 and Ed25519, and to a planned end of 2032 for RSA and the larger curves. Verifying old signatures and recovering old keys stays allowed.
 
 ### Axiom 13 — Architectural Polymorphism
 
@@ -206,10 +258,11 @@ These five extensions form two progressive classifications: the **Hendecagon** (
 
 ## Key Takeaways
 
-1. **The Octagon defines eight axioms that are individually necessary and collectively sufficient for zero-trust architecture. Any system that fails one is not zero-trust.**
+1. **The Octagon defines eight axioms. Any system that fails one is not zero-trust. Satisfying all eight meets the definition; it does not make a system secure against everything.**
 2. **Axioms are not implementation patterns. Axiom 3 was originally "separate PDP from PEP" and was replaced with "unbypassable mediation" because cryptographic enforcement fuses the roles while still satisfying the invariant.**
 3. **Axiom 7 (Epistemic Integrity) and Axiom 8 (Bilateral Symmetry) were missing from the initial formulation and were added during peer review. They are now the most universally violated axioms in practice.**
-4. **Every axiom governs multiple morphological dimensions. The axiom-dimension mapping table is the structural bridge between Part I (theory) and Part II (architecture).**
+4. **Under a network partition, fresh verification and full availability cannot both hold. Decide per resource, in advance, which one gives way.**
+5. **Every axiom governs multiple morphological dimensions. The axiom-dimension mapping table is the structural bridge between Part I (theory) and Part II (architecture).**
 
 ---
 

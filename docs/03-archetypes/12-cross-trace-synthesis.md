@@ -104,10 +104,12 @@ The litmus test — *"When your policy engine fails, who pays?"* — produces a 
 
 | Archetype | Who Pays? | Octagon Axioms Satisfied |
 |-----------|-----------|------------------------|
-| A | Attacker | 8/8 |
-| D | Variable (depends on Pat) | 3/8 |
-| C | Both | 3.5/8 |
-| B | Business | 2/8 |
+| A | Attacker, when detection is correct | 8/8 |
+| D | Variable (depends on Pat) | 2/8 (1 partial) |
+| C | Both | 1/8 (2 partial) |
+| B | Business | 0/8 (1 partial) |
+
+Scores follow the [violation matrix in Chapter 3](../01-foundations/03-octagon-as-instrument.md#the-violation-matrix-all-four-archetypes). A partial does not count as satisfied.
 
 The ranking is not aligned with budget. B spends more than A (on different things) and far more than D — yet B's architecture makes the business pay for its own defense failures. The litmus test measures architectural soundness, not security spend.
 
@@ -117,9 +119,9 @@ The ranking is not aligned with budget. B spends more than A (on different thing
 
 The ZTA litmus test can be stated as an economic principle: **A security architecture is sound to the extent that its defensive errors impose costs on the attacker rather than the defender.** Every dollar of damage from a false positive, every minute of operational paralysis from a lockout, every regulatory exposure from a self-inflicted outage — these are costs the defender bears that produce no corresponding cost on the attacker. They are pure efficiency losses in the security system.
 
-Hard Deny (Archetype B) has an error-cost ratio approaching infinity: the defender bears all the cost, and the attacker bears none. Trickle-Truth (Archetype A) has an error-cost ratio approaching zero: the defender bears none, and the attacker bears the cost of analyzing fake data and revealing TTPs. The intervening mechanisms — Degrade (C), Auto-Escalate (D), Micro-Friction — lie on a spectrum between these endpoints.
+Hard Deny (Archetype B) has an error-cost ratio approaching infinity: the defender bears all the cost, and the attacker bears none. Trickle-Truth (Archetype A) puts the cost on the attacker when the detection is right. When it is wrong, a legitimate user receives synthetic data and the business bears a cost that may go unnoticed, so its ratio depends on the false-positive rate and on which sessions are eligible for grafting. The intervening mechanisms — Degrade (C), Auto-Escalate (D), Micro-Friction — lie on a spectrum between these endpoints.
 
-The litmus test also exposes a temporal dimension. In Archetype B, the cost of an error lasts as long as the outage persists — hours, potentially days if regulatory reporting extends the timeline. In Archetype A, the error has no cost at all — the attacker interacts with a garden environment indefinitely, and the defender's only cost is the LLM inference bill. In Archetype D, the cost depends on a random variable (Pat's availability), making the error cost itself stochastic — a property no conventional risk management framework accounts for.
+The litmus test also exposes a temporal dimension. In Archetype B, the cost of an error lasts as long as the outage persists — hours, potentially days if regulatory reporting extends the timeline. In Archetype A, a wrong graft costs the business until someone discovers it, because nothing signals the error. In Archetype D, the cost depends on a random variable (Pat's availability), making the error cost itself stochastic — a property no conventional risk management framework accounts for.
 
 ---
 
@@ -148,7 +150,7 @@ The four traces reveal a taxonomy of losses that can be traced to specific dimen
 | **Fragility loss** | D9 (human continuity) failure | D | Entire response capability depends on a single unavailable human |
 | **Compliance-only loss** | D8 (organizational) failure | B | Architecture satisfies audits but fails under adversarial stress |
 
-**The total loss for any archetype is not the sum of individual dimension losses. It is the product of interactions.** Archetype B's total loss = breach loss × cascade loss × blindness loss × compliance-only loss — each amplifying the others. Archetype A's total loss is bounded by the architecture's design: breach loss is zero (Trickle-Truth), cascade loss is zero (BFT), blindness loss is zero (air-gapped pipeline), and compliance-only loss is zero (architecture is auditable by construction).
+**The total loss for any archetype is not the sum of individual dimension losses. It is the product of interactions.** Archetype B's total loss = breach loss × cascade loss × blindness loss × compliance-only loss — each amplifying the others. In Archetype A's trace each of these terms is zero: no real data leaves (Trickle-Truth), nothing cascades (BFT), and the air-gapped pipeline sees everything. That is the outcome of one scenario with a correct detection, not a guarantee. A wrong graft adds a loss of its own, synthetic data reaching a legitimate user.
 
 This multiplicative model explains why upgrading a single dimension in a low-maturity cluster produces diminishing returns: the other dimensions in the cluster continue to multiply the loss. Upgrading all dimensions in a cluster simultaneously — the approach recommended in Part IV — eliminates the multiplicative effect.
 
