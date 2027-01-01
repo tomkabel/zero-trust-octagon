@@ -51,7 +51,7 @@ coverAlt: "Illustration: a fanned field reference card embossed with a condensed
 | 5. Bounded Authority | D2 (Identity) | ZSP or SPIFFE/SPIRE for machines |
 | 6. Byzantine Fault Tolerance | D5 (Response) | Trickle-Truth or Micro-Friction |
 | 7. Epistemic Integrity | D1 (Trust Anchor) | Silicon or Hybrid |
-| 8. Bilateral Symmetry | D3 (Enforcement) | Service Mesh, Data, or Bilateral |
+| 8. Bilateral Symmetry | D3 (Enforcement) | Bilateral (other D3 values remain useful as layers) |
 
 ---
 
@@ -60,9 +60,9 @@ coverAlt: "Illustration: a fanned field reference card embossed with a condensed
 | Archetype | Typical Diameter | Primary Threat | Cost Profile | Octagon Score | Implementation |
 |-----------|-----------------|----------------|-------------|:---:|----------------|
 | A. Holy Grail | Critical infrastructure, high-security | Silicon supply chain | Extremely high | 8/8 | None (aspirational) |
-| B. Fortune 500 | Enterprises with vendor suites | Stolen token, lateral movement | $2-10M/year | 2/6 | [§14: 24-Month Turnaround](../04-synthesis/14-enterprise-turnaround.md) |
-| C. Cloud Startup | High-velocity engineering orgs | CI/CD supply chain injection | $500K-1M | 3.5/8 | [§15: 12-Month Velocity Defender](../04-synthesis/15-velocity-defender.md) |
-| D. Lean Defense | Solo operator (30-100 person) | MFA fatigue, SaaS hijack | $10/user/month | 3/8 | [§16: 6-Month Scaling](../04-synthesis/16-scaling-pat.md) |
+| B. Fortune 500 | Enterprises with vendor suites | Stolen token, lateral movement | $2-10M/year | 0/8 | [§14: 24-Month Turnaround](../04-synthesis/14-enterprise-turnaround.md) |
+| C. Cloud Startup | High-velocity engineering orgs | CI/CD supply chain injection | $500K-1M | 1/8 | [§15: 12-Month Velocity Defender](../04-synthesis/15-velocity-defender.md) |
+| D. Lean Defense | Solo operator (30-100 person) | MFA fatigue, SaaS hijack | $10/user/month | 2/8 | [§16: 6-Month Scaling](../04-synthesis/16-scaling-pat.md) |
 
 ---
 

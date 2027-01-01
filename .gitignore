@@ -32,3 +32,24 @@ _bmad/
 _bmad-output/
 markdown/
 skills-lock.json
+
+# agent-graph local files
+/.agent-graph/
+/.pi/mcp.json
+/.claude/settings.json.bak
+/graphify-out/
+/.code-review-graph/
+/.mcp.json
+# Added by code-review-graph
+.code-review-graph/
+
+# Local agent configs and ignore files
+/.claude/
+/.codex/
+/.hermes/
+/.code-review-graphignore
+/.graphifyignore
+/.gitattributes
+/.directory
+/AGENTS.md
+/CLAUDE.md

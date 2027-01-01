@@ -133,7 +133,7 @@ coverAlt: "Illustration: a shelf of geometric crystal specimens arranged like a 
 **Micro-Friction** — Violation response strategy. The system injects subtle friction at specific anomalous interaction points: step-up auth, performance degradation, or forced re-authentication for sensitive actions. Not a lockdown — just enough friction to disrupt attackers.
 
 <a id="ml-dsa"></a>
-**ML-DSA (Module-Lattice-Based Digital Signature Algorithm)** — The primary post-quantum digital signature algorithm standardized in FIPS 204. Based on the CRYSTALS-Dilithium submission to the NIST PQC competition. Produces signature sizes of 2.5-4.8 KB compared to 64 bytes for Ed25519. _See also: [FIPS 204](#fips-204-ml-dsa), [SLH-DSA](#slh-dsa)._
+**ML-DSA (Module-Lattice-Based Digital Signature Algorithm)** — The primary post-quantum digital signature algorithm standardized in FIPS 204. Based on the CRYSTALS-Dilithium submission to the NIST PQC competition. Produces signatures of 2,420 bytes (ML-DSA-44), 3,309 bytes (ML-DSA-65), or 4,627 bytes (ML-DSA-87), compared to 64 bytes for Ed25519. _See also: [FIPS 204](#fips-204-ml-dsa), [SLH-DSA](#slh-dsa)._
 
 <a id="ml-kem"></a>
 **ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism)** — The primary post-quantum key-encapsulation algorithm standardized in FIPS 203. Based on the CRYSTALS-Kyber submission to the NIST PQC competition. Used for PQC key exchange in TLS 1.3 as a hybrid with X25519. _See also: [FIPS 203](#fips-203-ml-kem)._
@@ -195,7 +195,7 @@ coverAlt: "Illustration: a shelf of geometric crystal specimens arranged like a 
 **Silicon Root of Trust** — D1 value. Trust anchored in cryptographic keys embedded in CPU hardware, burned at the foundry. The foundation for Epistemic Integrity (Axiom 7).
 
 <a id="slh-dsa"></a>
-**SLH-DSA (Stateless Hash-Based Digital Signature Algorithm)** — The secondary post-quantum digital signature algorithm standardized in FIPS 205. Based on the SPHINCS+ submission to the NIST PQC competition. Provides algorithm diversity independent of lattice-based assumptions, at the cost of larger signatures (~17-30 KB). _See also: [FIPS 205](#fips-205-slh-dsa), [ML-DSA](#ml-dsa)._
+**SLH-DSA (Stateless Hash-Based Digital Signature Algorithm)** — The secondary post-quantum digital signature algorithm standardized in FIPS 205. Based on the SPHINCS+ submission to the NIST PQC competition. Provides algorithm diversity independent of lattice-based assumptions, at the cost of larger signatures: 7,856, 16,224, and 29,792 bytes for the small-signature 128s, 192s, and 256s parameter sets, and larger still for the fast variants. _See also: [FIPS 205](#fips-205-slh-dsa), [ML-DSA](#ml-dsa)._
 
 **Software CA (PKI-based)** — D1 value. Trust anchored in a certificate authority hierarchy. Flexible but software-compromiseable.
 
@@ -214,11 +214,11 @@ coverAlt: "Illustration: a shelf of geometric crystal specimens arranged like a 
 
 **Thin Perimeter fallacy** — The mistaken belief that an identity-aware proxy at the network edge constitutes sufficient enforcement. Flawed because SaaS platforms bypass the proxy entirely.
 
-**Trickle-Truth** — D5 violation response. The attacker is seamlessly migrated to a synthetic environment serving convincing but fake data. The only response achieving zero data loss, zero business impact, and positive intelligence simultaneously.
+**Trickle-Truth** — D5 violation response. The attacker is seamlessly migrated to a synthetic environment serving convincing but fake data. The only response that can avoid further data loss and outage while yielding intelligence, provided the detection is correct; a wrong graft feeds false data to a legitimate user.
 
 **Trust Decay** — D2 value. The trust score begins degrading from the moment of authentication. Continuous, invisible re-verification is required to maintain access.
 
-**Truth Pipeline** — The air-gapped, cryptographically verified observability infrastructure that provides mathematically certain telemetry. Receives data via unidirectional data diode from heterogeneous observers.
+**Truth Pipeline** — The air-gapped, cryptographically verified observability infrastructure that provides tamper-evident telemetry. Receives data via unidirectional data diode from heterogeneous observers.
 
 ## U
 
