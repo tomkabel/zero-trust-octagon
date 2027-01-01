@@ -14,7 +14,9 @@ export interface EnrollmentConfig {
 
 /**
  * Creates the enrollment service with its attestation trust in place. Await it once at start-up.
- * It throws if an approved model could never enroll, or must not.
+ * It throws if the MDS reports an approved model as compromised or, when no vendor roots are set,
+ * does not list it. With vendor roots, an unlisted model passes this check even if no configured
+ * root covers it; its registrations are then rejected.
  */
 export async function createEnrollmentOrchestrator({
   redisManager,

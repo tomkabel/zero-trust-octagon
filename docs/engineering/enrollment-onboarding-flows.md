@@ -169,7 +169,7 @@ const enrollment = await createEnrollmentOrchestrator({
 });
 ```
 
-It loads the attestation trust roots and throws if a model is malformed, unlisted in the FIDO MDS or reported as compromised. For models outside the MDS, pass `attestationTrust: { vendorRoots: { packed: [vendorRootPem] } }`.
+It loads the attestation trust roots and throws if a model is malformed, unlisted in the FIDO MDS or reported as compromised. For models outside the MDS, pass `attestationTrust: { vendorRoots: { packed: [vendorRootPem] } }`. Unlisted models then no longer stop start-up, so check that a root covers each of them: without one, their registrations are rejected.
 
 > **Warning:** Identity token verification is a placeholder in both versions. It does not check the wallet's signature, so anyone can forge an identity. Replace `verifyEidasIdentityToken` with real OID4VP verification before production use.
 
