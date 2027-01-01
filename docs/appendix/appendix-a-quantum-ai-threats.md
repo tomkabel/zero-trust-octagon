@@ -32,9 +32,9 @@ The NIST statuses govern NIST-approved cryptography for federal use. For everyon
 | NSM-10 Strategic Posture | May 2022 | Federal systems must migrate to quantum-resistant cryptography; bulk of work before 2035 |
 | OMB M-23-02 Cryptographic Inventory | Annual from 2023 | Agencies must submit prioritized cryptographic inventories of systems using quantum-vulnerable cryptography |
 | NIST FIPS 203/204/205 PQC Standards | August 2024 | ML-KEM (key encapsulation), ML-DSA (digital signatures), SLH-DSA (hash-based signatures) standardized |
+| First CAVP PQC certificates | August 2024 | atsec [reported the first](https://www.businesswire.com/news/home/20240816465334/en/First-Post-Quantum-Cryptographic-Algorithm-Certificates-Issued) ML-KEM and ML-DSA certificates, issued hours after the standards were published. CAVP tests algorithms; it is not a FIPS 140-3 module validation |
 | CNSA 2.0: Software/firmware signing | Prefer by 2025, exclusive by 2030 | National security systems (NSS) support and prefer CNSA 2.0, then use it exclusively |
 | CNSA 2.0: Web browsers/servers, cloud services | Prefer by 2025, exclusive by 2033 | Same two-step rule for NSS |
-| First CAVP PQC Certifications | January 2026 | CIQ NSS and SafeLogic modules received CAVP certification covering ML-KEM and ML-DSA. CAVP tests algorithms; it is not a FIPS 140-3 module validation |
 | CNSA 2.0: Traditional networking equipment (VPNs, routers) | Prefer by 2026, exclusive by 2030 | Same two-step rule for NSS |
 | FIPS 140-2 → FIPS 140-3 Transition Complete | September 21, 2026 | All newly procured or renewed cryptographic modules must carry FIPS 140-3 compliant validation |
 | CNSA 2.0: Operating systems | Prefer by 2027, exclusive by 2033 | Same two-step rule for NSS |
@@ -280,7 +280,7 @@ Against an AI adversary, the architectural defense is fundamentally different fr
 |--------|----------------|---------------------|
 | AI-generated behavioral deepfakes | Already here | Anchor behavioral signals to hardware attestation. Cross-reference identity with cryptographic provenance. |
 | AI-generated attack chain orchestration | 1-2 years | Implement dual-pipeline observability (D7). Automate initial response (D9) to match AI reaction speed. |
-| Curves below 384 bits, including P-256 and Ed25519, disallowed (NIST schedule) | After December 31, 2027 | Inventory every use. Move to ML-DSA and ML-KEM, or to P-384 or RSA as an interim step. |
+| Curves below 384 bits, including P-256 and Ed25519, disallowed (NIST schedule) | After December 31, 2027 | Inventory every use. Move to ML-DSA for signatures and ML-KEM for key establishment. As an interim step, use P-384 or RSA for signatures, and P-384 or a hybrid with ML-KEM for key establishment; TLS 1.3 has no RSA key exchange. |
 | CRQC capable of 256-bit ECDHE | 5-8 years | Begin inventory of all asymmetric keys in the infrastructure. Plan dual-stack certificate hierarchy. |
 | CRQC capable of TPM attestation forgery | 8-12 years | Advocate for PQC-supporting TPM firmware in procurement cycles today. Hardware deployed now will be in service when this threat arrives. |
 

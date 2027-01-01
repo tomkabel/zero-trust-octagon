@@ -68,13 +68,13 @@ When the anomaly detection system — fed by D4 attestation signals and D7 obser
 
 The grafting protocol:
 
-1. The policy decision point publishes a `transition:trickle-truth` event to the event stream (D6).
-2. All enforcement points subscribed to the stream receive the event within milliseconds and update their local policy cache (WASM modules in sidecars and API gateways).
+1. **Revoke.** The policy decision point revokes the session's production authority and publishes the revocation to the event stream (D6). Each enforcement point stops accepting production work for the session, clears what is in flight, and acknowledges.
+2. **Switch.** When every enforcement point has acknowledged, or the production lease of any silent one has expired, the decision point publishes `transition:trickle-truth`. Enforcement points update their local policy cache (WASM modules in sidecars and API gateways).
 3. On the next request from the compromised session, the enforcement point does not deny. It rewrites the request's routing target — transparently redirecting it to the garden environment.
 4. The session's authentication token, cookies, and headers remain valid — but they are valid *in the garden*. The user's browser state, local storage, and navigation history are unaffected.
 5. From the attacker's perspective, the application continues to function normally. Every button works. Every page renders. Every API returns data.
 
-The graft is atomic for serial request sequences — no interleaved real and fake responses. For in-flight or concurrent requests (an attacker paginating through a large result set, or multiple AJAX calls), the enforcement point buffers in-flight requests that arrived before the graft event and completes them against the real data plane. All subsequent requests route to the garden. This produces a clean transition at the request boundary — the attacker may receive one final real response before the garden takes over, but never a partial or interleaved response.
+The graft is atomic for serial request sequences — no interleaved real and fake responses. Production work must end before the session enters the garden. For in-flight or concurrent requests (an attacker paginating through a large result set, or multiple AJAX calls), the enforcement point either cancels them or lets them finish during the revoke phase, within a fixed grace period. Cancelling loses less data; finishing hides the transition better. New requests that arrive during the revoke phase wait for the switch. The attacker may receive a final real response before the garden takes over, but no production request runs on behalf of a garden session.
 
 The in-flight buffer has finite capacity. Three failure modes must be handled at architecture level:
 
@@ -137,7 +137,7 @@ Trickle-Truth depends on D6 = **Event-Streamed (Pub/Sub) policy**[↗](../append
 
 If the attacker's requests arrive with 50ms gaps, the `transition:trickle-truth` event must propagate to every sidecar, API gateway, and load balancer in under 50ms. At typical event-stream latencies (Kafka with local consumers: sub-10ms; NATS JetStream: sub-5ms), this is achievable. At push-model latencies (30-second to 5-minute sync intervals), it is not — the attacker would see a glitch.
 
-**Failure mode:** If the event does not propagate before the next request, the enforcement point serves real data. The attacker receives one real response in a sequence of fake ones — a detectable inconsistency. The event stream must provide at-least-once delivery with bounded latency. Missed events are a breach of the deception.
+**Failure mode:** An event can arrive late or not at all. If an enforcement point kept serving real data until it heard otherwise, a lost event would be a data leak. Production access for every session therefore runs on a short lease that the enforcement point must renew. Revocation stops the renewals, so an enforcement point that missed the event blocks production requests when its lease expires, and the garden does not open until then. The lease length is the longest time real data can still flow after revocation. A late event then costs a pause or a connection error, which an attacker may notice, but not a leak. At-least-once delivery with bounded latency keeps that pause rare.
 
 **5. De-Grafting / Session Termination**
 

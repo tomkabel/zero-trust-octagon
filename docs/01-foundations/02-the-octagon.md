@@ -220,7 +220,7 @@ A design that claims no denial under any partition has quietly given up Axiom 4 
 A system can score green on all eight axioms and still fail in these ways:
 
 - **Misuse inside granted authority.** A service that may read invoices and write to a billing API is fed an invoice whose content steers it into sending secrets through that API. Every grant was bounded and every measurement was valid. Limits on content and data flow are needed in addition to limits on authority.
-- **Action faster than the modeled attack.** Axiom 4 sets the interval from the fastest compromise-to-use time in the threat model. An attack faster than that model, such as injected code that reads a process's secrets in milliseconds, finishes before the next check. Axiom 4 bounds how long an attacker keeps access, not whether the first action succeeds.
+- **Action faster than the modeled attack.** Axiom 4 sets the interval from the fastest compromise-to-use time in the threat model. An attack faster than that model, such as injected code that reads a process's secrets in milliseconds, finishes before the next check. Axiom 4 limits how long an attacker keeps access only if a later check detects the compromise and access is then revoked. Code that changes a process's memory without changing what is measured can pass the next check too.
 - **Side channels.** Workloads that share a cache or a speculative execution unit exchange information over a path no enforcement point sees. Axiom 3 covers access paths; isolation from side channels is a hardware placement decision.
 - **A malicious but correctly attested peer.** Mutual verification shows that the other side runs the build it claims. A backdoor in that build is attested along with the rest.
 - **Shared policy defects.** All replicas apply the same wrong rule and agree.
@@ -246,7 +246,7 @@ The Octagon's eight axioms are the baseline definition. Earlier editions called 
 
 ### Axiom 12 — Algorithmic Impermanence
 
-> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's transition schedule shows why. In October 2026 it set disallowance of RSA and elliptic curves after 2035. On 30 December 2026 it moved that date to the end of 2027 for elliptic curves below 384 bits, including P-256 and Ed25519, and to a planned end of 2032 for RSA and the larger curves.
+> No cryptographic algorithm is permanent. The architecture must support algorithm migration as a continuous operation — not a one-time transition with a flag day. NIST's transition schedule shows why. In October 2026 it set disallowance of RSA and elliptic curves after 2035. On 30 December 2026 it moved that date, for applying new protection, to the end of 2027 for elliptic curves below 384 bits, including P-256 and Ed25519, and to a planned end of 2032 for RSA and the larger curves. Verifying old signatures and recovering old keys stays allowed.
 
 ### Axiom 13 — Architectural Polymorphism
 
