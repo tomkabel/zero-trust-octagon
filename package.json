@@ -10,6 +10,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "test": "vitest run",
+    "matrix": "node --experimental-strip-types src/matrix/cli.ts",
     "test:redis": "vitest run src/zta-redis",
     "test:siem": "vitest run src/zta-siem",
     "test:webauthn-server": "vitest run src/webauthn-server",
