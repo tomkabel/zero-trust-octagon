@@ -30,6 +30,8 @@ const VALID_EIDAS_TOKEN = (() => {
   return Buffer.from(JSON.stringify(payload)).toString('base64url');
 })();
 
+const APPROVED = ['adce0002-35bc-c60a-2b7b-40b2fed21711'];
+
 const mockDeviceValidator = {
   verifyRegistration: vi.fn(),
 };
@@ -42,9 +44,17 @@ describe('ZtaEnrollmentOrchestrator', () => {
     mockRedis.issueChallenge.mockResolvedValue('issued-challenge-token');
   });
 
+  it.each([
+    [[], 'No approved authenticator model'],
+    [['not-an-aaguid'], 'Invalid approved AAGUID'],
+    [['00000000-0000-0000-0000-000000000000'], 'Invalid approved AAGUID'],
+  ])('refuses approved models %j', (approved, message) => {
+    expect(() => new ZtaEnrollmentOrchestrator(mockRedis, approved)).toThrow(message);
+  });
+
   describe('initializeEnrollment', () => {
     it('verifies eIDAS 2.0 High LoA token and returns WebAuthn options', async () => {
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, mockDeviceValidator);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED, mockDeviceValidator);
       const result = await orchestrator.initializeEnrollment({
         eidasToken: VALID_EIDAS_TOKEN,
         userEmail: 'mari.tamm@enterprise.eu',
@@ -68,7 +78,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
         JSON.stringify({ pid: { isValid: true, assuranceLevel: 'low' } })
       ).toString('base64url');
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED);
       await expect(
         orchestrator.initializeEnrollment({
           eidasToken: lowToken,
@@ -82,7 +92,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
         JSON.stringify({ pid: { isValid: false, assuranceLevel: 'high' } })
       ).toString('base64url');
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED);
       await expect(
         orchestrator.initializeEnrollment({
           eidasToken: invalidToken,
@@ -92,7 +102,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
     });
 
     it('throws on malformed tokens', async () => {
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED);
       await expect(
         orchestrator.initializeEnrollment({
           eidasToken: 'not-a-valid-token!',
@@ -114,7 +124,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
         deviceType: 'single_device',
       });
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, mockDeviceValidator);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED, mockDeviceValidator);
       const result = await orchestrator.finalizeEnrollment({
         clientPayload: { id: 'test-payload' },
         challenge: 'valid-challenge',
@@ -127,7 +137,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
     it('rejects replayed challenge', async () => {
       mockRedis.verifyChallenge.mockResolvedValue(false);
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED);
       await expect(
         orchestrator.finalizeEnrollment({
           clientPayload: { id: 'test' },
@@ -142,7 +152,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
         new Error('Security Violation: Hardware authenticator not in enterprise whitelist')
       );
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, mockDeviceValidator);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED, mockDeviceValidator);
       await expect(
         orchestrator.finalizeEnrollment({
           clientPayload: { id: 'evil-device' },
@@ -159,7 +169,7 @@ describe('ZtaEnrollmentOrchestrator', () => {
         credentialId: 'cred-final-123',
       });
 
-      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, mockDeviceValidator);
+      const orchestrator = new ZtaEnrollmentOrchestrator(mockRedis, APPROVED, mockDeviceValidator);
       await expect(
         orchestrator.finalizeEnrollment({
           clientPayload: { id: 'test-payload' },

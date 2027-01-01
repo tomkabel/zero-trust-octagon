@@ -7,7 +7,7 @@ coverAlt: "Illustration: a credential booklet moving through identity, key-bindi
 
 > **Purpose:** eIDAS 2.0 High LoA credential onboarding flow — strictly verified, un-phishable enrollment with EUDI Wallet identity anchoring and hardware enclave key binding.
 
-**Version:** 1.0.0 | **Last Updated:** 2026-06-28
+**Version:** 1.1.0 | **Last Updated:** 2027-01-01
 **Dependencies:** `redis-challenge-pipeline-docker.md` (ZtaRedisPipelineManager), `siem-logging-pipeline.md` (ztaLogger), `webauthn-client-enterprise-handler.md` (WebAuthnClientHandler), `webauthn-server-validation-backend.md` (EnterpriseWebAuthnServerValidator)
 
 ---
@@ -114,7 +114,7 @@ export class ZtaEnrollmentOrchestrator {
         return res.status(403).json({ error: 'Security Violation: Challenge invalid or replayed.' });
       }
 
-      // Approved hardware matrix (Enterprise Managed YubiKeys, Windows Hello, Apple Secure Enclaves)
+      // Example values: replace them with the AAGUIDs of the models you issue
       const approvedHardwareAaguids = new Set([
         'adce0002-35bc-c60a-2b7b-40b2fed21711', // Corporate Hardware Token Profile A
         '00112233-4455-6677-8899-aabbccddeeff'  // Corporate Hardware Token Profile B
@@ -159,6 +159,19 @@ export class ZtaEnrollmentOrchestrator {
   }
 }
 ```
+
+The reference implementation in `src/enrollment` takes the approved models as required configuration. Create it once at service start-up:
+
+```typescript
+const enrollment = await createEnrollmentOrchestrator({
+  redisManager: new ZtaRedisPipelineManager(),
+  approvedAaguids: ['<AAGUID of each authenticator model you issue>'],
+});
+```
+
+It loads the attestation trust roots and throws if a model is malformed, unlisted in the FIDO MDS or reported as compromised. For models outside the MDS, pass `attestationTrust: { vendorRoots: { packed: [vendorRootPem] } }`. Unlisted models then no longer stop start-up, so check that a root covers each of them: without one, their registrations are rejected.
+
+> **Warning:** Identity token verification is a placeholder in both versions. It does not check the wallet's signature, so anyone can forge an identity. Replace `verifyEidasIdentityToken` with real OID4VP verification before production use.
 
 ### B. Frontend Component Framework
 

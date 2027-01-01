@@ -40,15 +40,38 @@ export interface EnrollmentFinalizeResponse {
   error?: string;
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const ANONYMOUS_AAGUID = '00000000-0000-0000-0000-000000000000';
+
+export function parseApprovedAaguids(values: Iterable<string>): Set<string> {
+  const aaguids = new Set([...values].map((value) => value.trim().toLowerCase()));
+  if (aaguids.size === 0) {
+    throw new Error('Infrastructure Fault: No approved authenticator model is configured');
+  }
+  for (const aaguid of aaguids) {
+    if (!UUID.test(aaguid) || aaguid === ANONYMOUS_AAGUID) {
+      throw new Error(`Infrastructure Fault: Invalid approved AAGUID "${aaguid}"`);
+    }
+  }
+  return aaguids;
+}
+
 export class ZtaEnrollmentOrchestrator {
   private redisManager: ZtaRedisPipelineManager;
-  private static APPROVED_AAGUIDS = new Set([
-    'adce0002-35bc-c60a-2b7b-40b2fed21711',
-    '00112233-4455-6677-8899-aabbccddeeff',
-  ]);
+  private approvedAaguids: Set<string>;
 
-  constructor(redisManager: ZtaRedisPipelineManager, private deviceValidator?: DeviceValidator) {
+  /**
+   * Services should use `createEnrollmentOrchestrator()`, which also sets up attestation trust.
+   *
+   * @param approvedAaguids AAGUIDs of the authenticator models that the organization issues
+   */
+  constructor(
+    redisManager: ZtaRedisPipelineManager,
+    approvedAaguids: Iterable<string>,
+    private deviceValidator?: DeviceValidator
+  ) {
     this.redisManager = redisManager;
+    this.approvedAaguids = parseApprovedAaguids(approvedAaguids);
   }
 
   async initializeEnrollment(req: EnrollmentInitRequest): Promise<EnrollmentInitResponse> {
@@ -109,7 +132,7 @@ export class ZtaEnrollmentOrchestrator {
         const result = await realValidator.verifyRegistration(
           req.clientPayload,
           req.challenge,
-          ZtaEnrollmentOrchestrator.APPROVED_AAGUIDS
+          this.approvedAaguids
         );
         this.ensureVerificationPassed(result.verified);
         return { success: true, credentialId: result.credentialId };
@@ -123,7 +146,7 @@ export class ZtaEnrollmentOrchestrator {
       const verificationResult = await verifier.verifyRegistration(
         req.clientPayload,
         req.challenge,
-        ZtaEnrollmentOrchestrator.APPROVED_AAGUIDS
+        this.approvedAaguids
       );
       this.ensureVerificationPassed(verificationResult.verified);
 
