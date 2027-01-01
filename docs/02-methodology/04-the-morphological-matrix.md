@@ -21,7 +21,7 @@ Most zero-trust guidance — including CISA's Zero Trust Maturity Model v2.0, th
 
 A maturity model assumes one path. But real organizations face different threat models, operate with different budgets, and inherit different architectural legacies. A solo operator with $5K/month and a Fortune 500 enterprise with $10M/year cannot and should not follow the same path. More importantly, the "optimal" configuration for one threat model may be inappropriate for another.
 
-The **morphological matrix**[↗](../appendix/appendix-c-glossary.md#morphological-matrix) replaces the maturity model with a *configuration space*. Each of the nine dimensions represents an independent architectural choice. The combination of values across all nine dimensions defines a specific zero-trust deployment. The space contains thousands of possible configurations — and about a dozen that are coherent, self-reinforcing, and defensible.
+The **morphological matrix**[↗](../appendix/appendix-c-glossary.md#morphological-matrix) replaces the maturity model with a *configuration space*. The combination of values across all nine dimensions defines a specific zero-trust deployment. The space holds 3,888,000 combinations. Many of them contradict themselves, and most of the rest violate at least one axiom. [Appendix H](../appendix/appendix-h-cross-consistency.md) publishes the pairwise analysis and the count at each step.
 
 ---
 
@@ -107,7 +107,7 @@ That string is a precise architectural fingerprint — Archetype D, the "SaaS-Gl
 | **Active Deception (Honeypot)** | Attacker is steered into a static decoy environment. Actions monitored, TTPs recorded. Classic honeypots are vulnerable to fingerprinting. |
 | **Trickle-Truth (Garbage Pollution)** | Attacker is seamlessly served LLM-generated, convincing-but-fake data through an adaptive garden environment. All buttons work. All data looks real. Detection is invisible to the attacker. Attacker exfiltrates and analyzes worthless data while revealing TTPs. |
 
-> **🟡 Key Insight:** Trickle-Truth is the only violation response that simultaneously achieves zero data loss, zero business impact, and positive attacker intelligence. It inverts the attacker-defender cost asymmetry — the attacker wastes resources while the defender gains TTP profiles. However, it requires rich policy distribution (D6, Event-Streamed) and a live garden environment that adapts to attacker interests — a non-trivial engineering investment.
+> **🟡 Key Insight:** Against a correctly identified attacker who does not notice, Trickle-Truth is the only violation response that combines no further data loss, no outage, and positive attacker intelligence. Both conditions can fail; [§6](./06-dimensions-response-to-human.md#when-the-garden-fails) covers what happens then. It inverts the attacker-defender cost asymmetry — the attacker wastes resources while the defender gains TTP profiles. However, it requires rich policy distribution (D6, Event-Streamed) and a live garden environment that adapts to attacker interests — a non-trivial engineering investment.
 
 ### D6: Policy Distribution
 
@@ -221,6 +221,23 @@ Certain values naturally co-vary — they form clusters where each value reinfor
 **High-Maturity Cluster:** Silicon Anchor (D1) ↔ Heterogeneous Attestation (D4) ↔ Event-Streamed Policy (D6) ↔ Trickle-Truth Response (D5) ↔ Air-Gapped Observability (D7) ↔ Presumptively Wrong Org (D8). These values reinforce each other *upward*. Each enables the next. Silicon provides the provenance attestation feeds on. Attestation provides the signals Trickle-Truth decisions need. Event-Streamed provides the distribution latency Trickle-Truth requires.
 
 The transition between clusters is the subject of Part IV (implementation decision trees). For now, the critical insight is: **a "mix and match" approach — upgrading one dimension at a time without considering covariance — produces frustration and diminishing returns.** Architecture is a system. The dimensions are coupled.
+
+---
+
+## How Much of the Space Survives
+
+Cross-consistency assessment tests every pair of dimensions for values that cannot coexist. Applied to this matrix, it gives:
+
+| Filter | Configurations left |
+|---|---:|
+| All combinations | 3,888,000 |
+| After the exclusions this book states | 2,401,344 |
+| After the author's judgement exclusions as well | 1,354,158 |
+| And passing the book's axiom tables at their narrowest reading | 912 |
+
+Two points follow. First, coherent does not mean defensible: all four archetypes are coherent, and three of them fail most of the axioms. Second, the axioms set a floor without dictating a design. They nearly settle D3 and D4, and leave real choices on D2, D6, D8 and D9. Earlier editions said that "about a dozen" configurations were coherent and defensible. The published analysis does not support that number, and it is withdrawn.
+
+The exclusions, their reasons, and the code that counts them are in [Appendix H](../appendix/appendix-h-cross-consistency.md).
 
 ---
 

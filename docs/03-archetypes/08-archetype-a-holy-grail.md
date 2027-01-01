@@ -117,7 +117,9 @@ The architecture stress-tests itself against this exact attack pattern in the Do
 - Defender resources expended: LLM inference cost for 47 minutes of synthetic data generation (~$45 at current cloud rates for a modest deployment).
 - Intelligence yield: Full TTP profile, tool fingerprints, interest pattern analysis.
 
-The attacker paid more for the attack than the defender paid to defend.
+In this scenario the attacker paid more for the attack than the defender paid to defend, counting the marginal cost of one engagement. The garden itself costs $500K or more per year to run ([§7, Pattern 6](../02-methodology/07-meta-patterns.md#pattern-6-the-cost-floors)).
+
+**What this trace assumes.** The detection was right, the attacker did not test the environment, and the session belonged to a person rather than to a service that other systems depend on. At the 87% confidence used here, roughly one graft in eight would hit a legitimate user if that figure were calibrated. [§6: When the Garden Fails](../02-methodology/06-dimensions-response-to-human.md#when-the-garden-fails) covers the other outcomes and the sessions that must never be grafted.
 
 ---
 
@@ -177,7 +179,7 @@ This quad-layered integrity model breaks the infinite regress. The event stream 
 ## Key Takeaways
 
 1. **Archetype A satisfies all eight Octagon axioms. It is the only archetype that does — and the cost is extreme engineering maturity and continuous self-quarantine attrition.**
-2. **Trickle-Truth inverts the attacker-defender cost model. The attacker expends resources on fake data while the defender gains intelligence. The attacker cannot determine whether they were detected.**
+2. **Trickle-Truth inverts the attacker-defender cost model. The attacker expends resources on fake data while the defender gains intelligence. A capable attacker may still detect the garden, so production authority must be removed before the graft.**
 3. **The air-gapped Truth Pipeline provides mathematically certain observability — but it must be physically isolated from the production network via data diodes, or the attacker gains a path to compromise it.**
 4. **The event stream that distributes policy is a critical trust surface. In Archetype A, it is secured by hardware-attested producers and independent observation — breaking the infinite regress.**
 

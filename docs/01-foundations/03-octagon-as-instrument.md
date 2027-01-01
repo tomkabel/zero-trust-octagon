@@ -180,7 +180,7 @@ Run the audit annually. The Octagon does not change. But your architecture does 
 
 ## The Confidence/Reality Gap
 
-The audit reveals a pattern that the data confirms [DR-§1]. The RSA 2026 ID IQ Report surveyed over 2,100 IAM and cybersecurity leaders. 69% of all respondents experienced an identity-related breach in the last three years [DR-§1], yet 57% self-assess their zero-trust maturity as "Advanced." The overlap is structural: organizations that believe they are "doing zero trust" are demonstrably breached through the identity pillar that zero trust exists to protect. The gap is not a measurement error. It is a structural feature of how architectures are evaluated.
+The audit reveals a pattern that the data confirms [DR-§1]. The RSA 2026 ID IQ Report surveyed 2,120 people working in cybersecurity, IAM, IT, and other fields. 69% reported an identity-related breach at their organization in the last three years [DR-§1], and 57% rated their identity zero-trust maturity as "Advanced." The two groups must overlap: at least a quarter of all respondents reported both. The breach window is three years and the rating is current, so the survey does not show that anyone was breached while already Advanced. It does show that a high self-rating and a recent breach often sit together.
 
 The probe-deeper questions in the eight-question audit are designed to expose this gap. When an architecture owner answers "I don't know" to a follow-up question, the gap becomes visible. The initial confident "yes, we do that" masks assumptions that have never been tested. The probe questions force the test.
 

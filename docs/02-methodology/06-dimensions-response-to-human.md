@@ -176,6 +176,30 @@ The following provider patterns are design inputs supplied from firsthand experi
 
 **Evaluation criteria.** In an authorized isolated environment, measure unauthorized production reads or writes after transition, cross-context replay success after revocation, legitimate-user false-positive impact and recovery time, transition consistency during delayed event delivery, investigation value, and operating cost. The security invariant is zero production operations from a session assigned to the garden. Set other thresholds from the deployment's measured baseline rather than assuming universal values.
 
+#### When the Garden Fails
+
+The trace in Chapter 8 shows the garden working. It can fail in two directions, and the second is worse.
+
+**The attacker notices.** Automated tooling makes each of these checks cheap:
+
+| Signal | How the attacker finds it | What reduces it |
+|---|---|---|
+| Timing | Generated answers arrive with a different latency distribution than cached production reads. | Pre-generate the synthetic world and serve it from the same kind of store. Do not generate on the request path. |
+| Outside reference | The attacker writes a record, then looks for its effect somewhere the garden does not control: a webhook, a public page, a second clean account. | Nothing closes this fully. A garden write must not reach production, so any effect visible from outside diverges. Limit the garden to surfaces with no externally visible effects. |
+| Broken invariants | Totals that do not match line items, identifiers out of sequence, invalid check digits. | Generate from a constraint model of the real schema and test the output with the same checks. |
+
+Assume a capable attacker will notice eventually. The protection that must hold is the one that does not depend on deception: production authority is removed before the session enters the garden. Detection then costs intelligence, not data.
+
+An attacker who has noticed can also use the garden. Requests that are expensive to answer turn it into a way to burn the defender's compute, which the $C_{max}$ bound above limits. Staged behavior can plant false indicators, so nothing learned in a garden may trigger an automatic block against a third party without independent evidence.
+
+**The detection was wrong.** A legitimate person or service is now reading plausible fiction. A denied reconciliation job raises an error and someone fixes it. A grafted one writes invented figures into the ledger, and nobody is told. This breaks Axiom 6 more severely than the Hard Deny it replaces. Three rules follow:
+
+1. Never graft a machine identity that feeds another system. Contain it by narrowing its authority or stopping it visibly.
+2. Never graft sessions whose output informs clinical, financial, or safety decisions.
+3. Mark every grafted session in the independent audit record, with a tested procedure to find and reverse everything downstream of a wrong graft.
+
+Where those rules leave too little to justify the cost, scoped revocation, step-up verification, and sender-constrained tokens (DPoP or mTLS-bound) are the better D5 investment. That is the case for most organizations.
+
 #### Prior Art Foundations
 
 Trickle-Truth is not without precedent. It synthesizes several well-established security research fields into a unified operational framework. The following prior art informs and grounds the specification:

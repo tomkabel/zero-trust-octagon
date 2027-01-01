@@ -12,16 +12,16 @@ Zero-Trust Octagon is a comprehensive, vendor-neutral reference textbook that de
 
 ## What's Inside
 
-**The Octagon** — Eight axioms that form the mathematical invariant core of zero-trust. Any architecture failing one is not zero-trust.
+**The Octagon** — Eight axioms that define zero-trust. Any architecture failing one is not zero-trust. Satisfying all eight is the baseline, not a guarantee of security; Chapter 2 lists the assumptions and the failures the axioms do not cover.
 
 1. **No Intrinsic Trust** — Trust is a transient verdict, never a property
 2. **Explicit, Verifiable Policy** — Policy must be deterministic, replayable, non-contradictory
 3. **Unbypassable Mediation** — No path between subject and object escapes evaluation
 4. **Continuous Verification** — Verification is ongoing, not gated at session establishment
-5. **Deterministic Bounded Authority** — Every action carries a context-limited, proof-backed credential
-6. **Byzantine Fault Tolerance** — Trust is computed as consensus across a set of verifiers
-7. **Epistemic Integrity** — Distinguish cryptographically provable fact from policy-derived inference
-8. **Bilateral Symmetry** — Protect data flowing in both directions, not just outbound
+5. **Deterministic Bounded Authority** — Every grant confers a bounded set of permitted state transitions, calculable before authorization
+6. **Byzantine Fault Tolerance** — The architecture keeps its integrity when a bounded number of its own components act maliciously
+7. **Epistemic Integrity** — State inputs carry cryptographic proof of provenance; unattested data may deny, never grant
+8. **Bilateral Symmetry** — Requester and resource each prove their state to the other before data is exchanged
 
 **The Morphological Matrix** — A 9-dimension configuration space (trust anchors, identity models, enforcement layers, attestation modalities, violation responses, policy distribution, observability trust, organizational posture, human continuity) replacing linear maturity models.
 
@@ -67,7 +67,7 @@ Browse at `http://localhost:5173` after running the dev server.
 | **Part II — Architecture** | The morphological matrix, dimension covariance, and meta-patterns |
 | **Part III — Reality** | Four archetypal breach scenarios with full attack traces |
 | **Part IV — Action** | Implementation decision trees with cost estimates and failure pivots |
-| **Appendices** | Quantum/AI threat stress-test, validation checklist, glossary, quick reference |
+| **Appendices** | Quantum/AI threat stress-test, validation checklist, glossary, quick reference, CISA crosswalk, cross-consistency assessment |
 
 ---
 
