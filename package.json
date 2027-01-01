@@ -10,6 +10,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "test": "vitest run",
+    "matrix": "node src/matrix/cli.ts",
     "test:redis": "vitest run src/zta-redis",
     "test:siem": "vitest run src/zta-siem",
     "test:webauthn-server": "vitest run src/webauthn-server",
@@ -24,7 +25,7 @@
   "license": "CC-BY-SA-4.0 AND MPL-2.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "vitepress": "^1.6.4",

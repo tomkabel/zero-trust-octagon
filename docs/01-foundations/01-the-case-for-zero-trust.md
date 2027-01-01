@@ -113,7 +113,7 @@ Part III traces a realistic attack against each archetype. Part IV gives each ar
 ## Key Takeaways
 
 1. **Zero-trust is not a product, a framework, or a maturity model — it is a set of architectural invariants that any deployment either satisfies or violates.**
-2. **The Octagon defines eight axioms that are individually necessary and collectively sufficient for zero-trust architecture.**
+2. **The Octagon defines eight axioms that every zero-trust architecture must satisfy. They are the baseline definition of zero-trust, not a guarantee that the architecture is secure.**
 3. **Meaningful zero-trust is distinguished from performative zero-trust by three properties: self-surviving defense, independently verifiable observability, and architectural falsifiability.**
 4. **This book addresses four reader archetypes — Fortune 500, Startup, Solo Operator, and Aspirant — each with distinct starting conditions and implementation pathways.**
 

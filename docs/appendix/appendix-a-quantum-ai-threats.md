@@ -15,55 +15,69 @@ This appendix stress-tests each Octagon axiom against two future threat models t
 
 ## Threat Model 1: Quantum Adversary
 
-**Assumptions:** The adversary has access to a cryptographically relevant quantum computer (CRQC) — approximately 4,000+ logical qubits with error correction, capable of running Shor's algorithm against 256-bit elliptic curve keys and halving the effective security of RSA-2048.
+**Assumptions:** The adversary has access to a cryptographically relevant quantum computer (CRQC) — approximately 4,000+ logical qubits with error correction, capable of running Shor's algorithm, which breaks 256-bit elliptic curve keys and RSA-2048 outright.
 
 **Timeline:** Most estimates place CRQC availability in the 2028-2035 window for nation-state actors. The conservative side of this range (2028-2030) means that infrastructure being procured and deployed today will still be in service when the threat materializes.
 
-#### Regulatory PQC Timeline (NIST IR 8547, NSM-10, CNSA 2.0)
+The regulatory schedule below does not wait for that window to open. When NIST shortened it on 30 December 2026, it cited both continued progress toward a CRQC and recently disclosed cryptanalytic advances that affect traditional public-key algorithms [NIST-T].
 
-The migration to post-quantum cryptography is not speculative — it is mandated by an escalating set of federal requirements with fixed deadlines:
+#### Regulatory PQC Timeline (NIST, EO 14412, CNSA 2.0)
+
+The migration to post-quantum cryptography is not speculative. It has published dates, and they recently moved closer. NIST finalized IR 8547 on 27 October 2026 with deprecation of RSA and elliptic-curve cryptography after 2030 and disallowance after 2035. On 30 December 2026, NIST's Cryptographic Algorithm Transitions page superseded those dates, and those in SP 800-131A [NIST-T]. NIST says it will revise the schedule again as research moves.
+
+The NIST statuses govern NIST-approved cryptography for federal use. For everyone else they are guidance, although validated modules and procurement requirements tend to follow them. In NIST's terms, *deprecated* means still usable, with risk the relying party must assess; *disallowed* means no longer allowed for that purpose; *legacy use* still permits processing already protected data, such as verifying existing signatures.
 
 | Regulatory Action | Date | Requirement |
 |------------------|------|-------------|
-| NIST FIPS 203/204/205 PQC Standards | August 2024 | ML-KEM (key encapsulation), ML-DSA (digital signatures), SLH-DSA (hash-based signatures) standardized |
 | NSM-10 Strategic Posture | May 2022 | Federal systems must migrate to quantum-resistant cryptography; bulk of work before 2035 |
 | OMB M-23-02 Cryptographic Inventory | Annual from 2023 | Agencies must submit prioritized cryptographic inventories of systems using quantum-vulnerable cryptography |
-| CNSA 2.0 Phase 1: Software/firmware signing | 2025 | All software and firmware signing must transition to CNSA 2.0-approved algorithms |
-| First CAVP PQC Certifications | January 2026 | CIQ NSS and SafeLogic modules received CAVP certification covering ML-KEM and ML-DSA — *but these are NOT FIPS 140-3 validated* |
+| NIST FIPS 203/204/205 PQC Standards | August 2024 | ML-KEM (key encapsulation), ML-DSA (digital signatures), SLH-DSA (hash-based signatures) standardized |
+| First CAVP PQC certificates | August 2024 | atsec [reported the first](https://www.businesswire.com/news/home/20240816465334/en/First-Post-Quantum-Cryptographic-Algorithm-Certificates-Issued) ML-KEM and ML-DSA certificates, issued hours after the standards were published. CAVP tests algorithms; it is not a FIPS 140-3 module validation |
+| CNSA 2.0: Software/firmware signing | Prefer by 2025, exclusive by 2030 | National security systems (NSS) support and prefer CNSA 2.0, then use it exclusively |
+| CNSA 2.0: Web browsers/servers, cloud services | Prefer by 2025, exclusive by 2033 | Same two-step rule for NSS |
+| CNSA 2.0: Traditional networking equipment (VPNs, routers) | Prefer by 2026, exclusive by 2030 | Same two-step rule for NSS |
 | FIPS 140-2 → FIPS 140-3 Transition Complete | September 21, 2026 | All newly procured or renewed cryptographic modules must carry FIPS 140-3 compliant validation |
-| CNSA 2.0 Phase 2: Web browsers/servers, cloud services | 2026 | All web browsers, servers, and cloud services must use CNSA 2.0-approved algorithms by default |
+| CNSA 2.0: Operating systems | Prefer by 2027, exclusive by 2033 | Same two-step rule for NSS |
+| NIST: curves under 384 bits deprecated | Now (published December 30, 2026) | P-256 and Ed25519 are deprecated; NIST recommends migrating off them now |
 | DoD ZTA Target-Level Deadline | September 2027 | All DoD information systems must achieve Target-level ZTA — **before PQC migration is complete** |
-| NIST IR 8547: RSA/ECC Deprecated | After 2030 | All new systems must use post-quantum cryptography; RSA and ECC deprecated for new deployments |
-| NIST IR 8547: RSA/ECC Disallowed | After 2035 | No quantum-vulnerable public-key algorithms permitted in any federal system |
-| CNSA 2.0 Phase 3: Networking technologies | 2030 | All networking technologies (VPNs, routers, etc.) must use CNSA 2.0-approved algorithms |
-| CNSA 2.0 Phase 4: Niche equipment, legacy OT | 2033 | Final phase — niche equipment with long refresh cycles must complete migration |
+| NIST: curves under 384 bits disallowed | After December 31, 2027 | No new signatures or key establishment with P-256 or Ed25519; legacy use only |
+| NIST: RSA and P-384+ deprecated | After December 31, 2028 | RSA (2048 bits and up) and elliptic curves of 384 bits and up move from acceptable to deprecated |
+| CNSA 2.0: Niche equipment (constrained devices, large PKI systems) | Prefer by 2030, exclusive by 2033 | Same two-step rule for NSS |
+| EO 14412 / OMB M-26-15: key establishment | By December 31, 2030 | Federal high value assets and high impact systems must use PQC |
+| EO 14412 / OMB M-26-15: digital signatures | By December 31, 2031 | Federal high value assets and high impact systems must use PQC |
+| NIST: quantum-vulnerable public-key algorithms disallowed | After December 31, 2032 (planned) | RSA and all elliptic-curve cryptography planned to be generally disallowed |
+| CNSA 2.0: Custom applications and legacy equipment | By 2033 | Update or replace |
 
-**The ZTA-PQC Dependency Problem (September 2027 vs. 2030-2035):**
+**The ZTA-PQC Overlap (September 2027 vs. December 2027):**
 
-The DoD ZTA Target-Level deadline (September 2027) requires all DoD information systems to achieve Target-level zero trust architecture. But the PQC migration deadline is 2030-2035 — three to eight years later. This is a coordination gap between regulatory schedules set by different working groups, not a flaw in zero trust architecture. But do not mistake a coordination gap for a paperwork problem. It means that the cryptographic foundation of every system achieving ZTA compliance in 2027 — TPM attestation chains, SPIFFE SVID signatures, mTLS cipher suites, policy-hash verification — will need to be *replaced*, not upgraded, within 3–8 years. The cost of that replacement is not budgeted in current ZTA procurement cycles.
+The DoD ZTA Target-Level deadline (September 2027) falls about three months before P-256 and Ed25519 are disallowed (after 31 December 2027). The two transitions overlap. P-256 is the common default for SPIFFE SVIDs, TPM quotes, and WebAuthn ES256, so an architecture that reaches Target-Level on those defaults has roughly one quarter before its workload identity, device attestation, and user authentication are signing with a disallowed algorithm. (National security systems follow CNSA rather than this NIST schedule.)
 
-The coordination gap produces four structural risks beyond the cryptographic migration itself:
+The first task is therefore an inventory of every place P-256 or Ed25519 is used. Where a component can use ML-DSA, move to it. Where it cannot yet, P-384 or RSA is an interim step. That step buys time only: both are deprecated after 2028 and planned for disallowance after 2032, and a CRQC breaks both. Systems built this way will be migrated twice, and current ZTA procurement cycles do not budget for either round.
 
-1. **Compliance deadlock:** A system that achieves ZTA Target-Level in 2027 must simultaneously maintain cryptographic compliance under FIPS 140-3 (which mandates NIST-validated modules with classical algorithms) while preparing for PQC migration (which requires modules that do not yet exist in validated form). The system is caught between two compliance regimes that pull in opposite directions: FIPS 140-3 requires classical validation *now*, and NIST IR 8547 will require PQC validation *later*. There is no transition standard for dual-validated modules.
+The schedule also makes the case for crypto-agility (Axiom 12). The published end dates moved by years in a single day. An architecture that can swap algorithms by configuration absorbs such a change; one with P-256 written into its enforcement points has to be re-engineered.
+
+The overlap produces four structural risks beyond the cryptographic migration itself:
+
+1. **Compliance deadlock:** A system that achieves ZTA Target-Level in 2027 must maintain cryptographic compliance under FIPS 140-3 while the approval of its classical algorithms runs out. Validated modules with PQC algorithms now exist (see below), but a validation covers one specific product. A validated module does not make a disallowed algorithm allowed, so every component needs both a valid module and an algorithm that is still approved, and a given TPM, mesh, or identity provider may not yet offer both.
 
 2. **International divergence:** NIST's PQC timeline applies to U.S. federal systems. EU (EUCC), UK (NCSC), and other national cryptographic authorities publish independent PQC roadmaps on independent schedules. A zero-trust architecture spanning jurisdictions must reconcile multiple PQC migration timelines that may differ by 2-5 years. Systems deployed globally in 2027 may need to support three different cryptographic profiles simultaneously: U.S. classical (current), U.S. PQC (future), and EU/UK PQC (different algorithms, different transition dates).
 
-3. **TPM hardware limits:** Current TPM 2.0 firmware has limited NVRAM for PQC key storage (ML-DSA private keys are 2.5-4.8 KB vs. 32 bytes for ECDSA P-256) and limited computational throughput for lattice-based signatures. A TPM procured in 2026 must either support PQC algorithms in firmware or be replaced before 2035. Most TPMs in the current hardware fleet do not support ML-DSA attestation quotes, and firmware update availability is vendor-dependent with no universal commitment. This is the hard constraint on the ZTA-PQC timeline: the hardware root of trust that ZTA depends on cannot be migrated to PQC through software alone.
+3. **TPM hardware limits:** Current TPM 2.0 firmware has limited NVRAM for PQC key storage (ML-DSA private keys are 2.5-4.8 KB vs. 32 bytes for ECDSA P-256) and limited computational throughput for lattice-based signatures. P-256 attestation keys need to move to P-384 or RSA, where the TPM supports it, before the end of 2027. A TPM procured in 2026 must also either gain PQC support in firmware or be replaced before the planned 2032 disallowance. Most TPMs in the current hardware fleet do not support ML-DSA attestation quotes, and firmware update availability is vendor-dependent with no universal commitment. This is the hard constraint on the ZTA-PQC timeline: the hardware root of trust that ZTA depends on cannot be migrated to PQC through software alone.
 
-4. **Dual-stack operational cost:** Running conventional and PQC cryptography in parallel for 5-7 years means every TLS handshake exchanges 4-10x larger certificates, every SPIFFE SVID carries a dual signature chain, every attestation quote includes two signatures. The bandwidth, CPU, and latency overhead compounds across every hop in the service mesh — an mTLS call traversing 5 services now carries 5 rounds of dual cryptographic overhead. The performance impact is measurable in milliseconds per call, and the aggregate infrastructure cost (additional CPU, memory, network throughput) is not budgeted in current ZTA procurement cycles.
+4. **Dual-stack operational cost:** Running conventional and PQC cryptography in parallel for several years means TLS handshakes carry certificates several times larger, every SPIFFE SVID carries a dual signature chain, and every attestation quote includes two signatures. The bandwidth, CPU, and latency overhead compounds across every hop in the service mesh — an mTLS call traversing 5 services now carries 5 rounds of dual cryptographic overhead. The performance impact is measurable in milliseconds per call, and the aggregate infrastructure cost (additional CPU, memory, network throughput) is not budgeted in current ZTA procurement cycles.
 
 The practical consequence is unchanged:
 
-1. Systems achieve ZTA compliance in 2027 using classical cryptography (ECDSA certificates, ECDHE key exchange, RSA policy signatures) [DR-§3.1].
-2. Those same systems then require complete cryptographic rework when PQC mandates take effect between 2030 and 2035 [DR-§3.1].
-3. This includes TPM attestation chains (currently ECDSA P-256), SPIFFE SVID signatures, mTLS cipher suites, policy-hash verification — every cryptographic primitive that ZTA depends on.
-4. PQC algorithms use 4-10x larger key and signature sizes than their classical equivalents, impacting performance, network bandwidth, and certificate chain management [DR-§3.2].
+1. Systems reaching ZTA compliance in 2027 on default settings use P-256 or Ed25519, which are disallowed for new signatures and key establishment after that year [NIST-T].
+2. Those same systems then require cryptographic rework twice if they take an interim step: off P-256 by the end of 2027, then onto PQC before the end of 2032 (earlier, 2030 and 2031, for federal high value assets and high impact systems).
+3. This includes TPM attestation chains, SPIFFE SVID signatures, mTLS cipher suites, WebAuthn credentials, policy-hash verification — every cryptographic primitive that ZTA depends on.
+4. PQC keys and signatures are far larger than their classical equivalents: an ML-DSA signature is 2,420-4,627 bytes against 64 bytes for ECDSA P-256 (about 38-72×). This affects performance, network bandwidth, and certificate chain management [DR-§3.2].
 
-**As of May 2026, NO FIPS 140-3 validated PQC module exists.** [DR-§3.2] NIST's own projection (summer/fall 2025, presented at the PKI Consortium PQC Conference in Austin) was not met. The first validated module has no fixed closing date. Organizations that defer PQC planning until the first validated module appears will compress an already-constrained migration timeline — cryptographic migration cycles average 7-10 years across enterprise environments, and organizations starting PQC work in 2026 are already targeting completion at the boundary of the disallowance window with no schedule slack.
+**FIPS 140-3 validated modules with PQC algorithms exist, but coverage is per product.** NIST's CMVP [certificate #5282](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5282), a hardware security module validated on 20 May 2026, lists ML-DSA and ML-KEM among its approved algorithms. Earlier editions said that no such module existed. NIST had projected the first for summer or fall 2025. Check the CMVP register for each module you depend on. Waiting until every component has one compresses an already-constrained migration timeline — cryptographic migration cycles average 7-10 years across enterprise environments, so work started in 2026 would finish in 2033-2036, after the planned 2032 disallowance.
 
-**The action window for PQC migration in zero-trust is 2026-2030.** Infrastructure procured in 2026 will be receiving firmware updates until 2030-2032. The migration must be planned and funded before the hardware procurement cycle locks in non-PQC silicon. Dual-stack cryptography — conventional and PQC in parallel — is the correct strategy, with an expected 5-7 years of overlap before conventional algorithms can be fully deprecated.
+**The action window for PQC migration in zero-trust is now.** Inventory and the move off P-256 and Ed25519 belong in 2027; the move to PQC has to be complete before the end of 2032 on NIST's current plan. Infrastructure procured in 2026 will be receiving firmware updates until 2030-2032. The migration must be planned and funded before the hardware procurement cycle locks in non-PQC silicon. Dual-stack cryptography — conventional and PQC in parallel — is the correct strategy, but the overlap has an end date: after an algorithm is disallowed, NIST allows it only as one component of a hybrid or dual scheme whose other component is approved.
 
-Sources: [DR-§3.1] NIST IR 8547 regulatory PQC timeline; [DR-§3.2] FIPS 140-3 validation gap and PQC market dynamics; [TR-§3.1.4] Mexico government breach and AI adversary landscape analysis; [DR-§2.3] Speed asymmetry and 27-second breakout data; [DR-§4] PQC-ZTA-AI synchronization research.
+Sources: [NIST-T] NIST, [Cryptographic Algorithm Transitions](https://csrc.nist.gov/projects/crypto-transitions/timelines), revised 30 December 2026; NSA, CNSA 2.0 Cybersecurity Advisory (September 2022); [DR-§3.1] NIST IR 8547 regulatory PQC timeline (its dates are superseded by [NIST-T]); [DR-§3.2] FIPS 140-3 validation gap and PQC market dynamics; [TR-§3.1.4] Mexico government breach and AI adversary landscape analysis; [DR-§2.3] Speed asymmetry and 27-second breakout data; [DR-§4] PQC-ZTA-AI synchronization research.
 
 **What breaks:** Virtually every asymmetric cryptographic primitive used in current zero-trust deployments.
 
@@ -71,7 +85,7 @@ Sources: [DR-§3.1] NIST IR 8547 regulatory PQC timeline; [DR-§3.2] FIPS 140-3 
 |--------------|--------------------|-------------|
 | ECDSA (P-256, P-384) | Certificate signing, TPM attestation, JWT signing, SPIFFE certificates | Completely broken — forgery of arbitrary signatures |
 | ECDH (X25519) | TLS key exchange, mTLS session establishment | Completely broken — shared secret recovery from public key |
-| RSA (2048, 4096) | Certificate authorities, code signing keys, legacy attestation | Effectively halved key strength — 2048-bit RSA reduced to equivalent of 512-bit |
+| RSA (2048, 4096) | Certificate authorities, code signing keys, legacy attestation | Completely broken — Shor's algorithm factors the modulus and recovers the private key |
 | HMAC / SHA-256 (symmetric) | Log integrity, Merkle trees, event stream authentication | Unaffected — Grover's algorithm provides quadratic speedup, mitigated by doubling key size |
 
 **The result:** A CRQC can forge TPM attestation quotes, mint valid SPIFFE certificates for arbitrary workloads, sign fake policy bundles that enforcement points will accept, and impersonate any mutually TLS-authenticated peer. This is not a partial compromise. It is a total collapse of cryptographic provenance across every layer that depends on asymmetric signatures.
@@ -218,14 +232,18 @@ The defining operational challenge of AI-speed adversaries is the breakout time:
 
 The correct migration strategy for zero-trust cryptography is **dual-stack deployment** — conventional and post-quantum in parallel, with conventional used for verification and PQC prepared for cutover.
 
+**First, inventory every use of P-256 and Ed25519.** TPM quotes, SPIFFE SVIDs, WebAuthn ES256 credentials, and policy signatures are the usual places. These are disallowed for new signatures and key establishment after 31 December 2027, so they cannot wait for the PQC cutover. Where ML-DSA is not yet supported, move to P-384 or RSA as an interim step.
+
+A verifier that accepts *either* signature is in a rollout state, not a protected one: an attacker only has to forge the weaker signature. Protection starts when the PQC signature is required.
+
 **For TPM attestation (D1):**
-- Current: TPM quotes signed with ECDSA P-256
+- Current: TPM quotes signed with ECDSA P-256 (move to P-384 or RSA by the end of 2027 if ML-DSA is not yet available)
 - Migration: TPM firmware updated to support ML-DSA in parallel with ECDSA
 - Attestation verification: accept either signature. Log which algorithm was used.
 - Cutover: once ML-DSA is verified at scale, deprecate ECDSA signature acceptance
 
 **For mTLS (D8, D3):**
-- Current: X25519 ECDH key exchange, ECDSA P-256 certificates
+- Current: X25519 ECDH key exchange, ECDSA P-256 certificates (reissue on P-384 or RSA by the end of 2027 if ML-DSA is not yet available)
 - Migration: Add ML-KEM as hybrid key exchange. Issue PQC hybrid certificate chains (ECDSA + ML-DSA).
 - Verification: prefer PQC, accept conventional for legacy peers.
 - Cutover: once all peers have PQC support, disable conventional key exchange.
@@ -240,7 +258,7 @@ The correct migration strategy for zero-trust cryptography is **dual-stack deplo
 - Migration: Add ML-DSA as a parallel signature. Event consumers verify whichever signature their library supports.
 - Cutover: once all consumers verify ML-DSA, drop conventional.
 
-**The dual-stack approach expects 5-7 years of overlap before the conventional algorithm is fully deprecated.** This means 5-7 years of increased cryptographic overhead — more CPU, more network bandwidth (larger PQC certificates and signatures), and more complexity in certificate chain management.
+**The overlap is bounded by the schedule, not by comfort.** On NIST's current plan, standalone RSA and elliptic-curve use ends after 2032, about six years from now, and federal high value assets and high impact systems must use PQC by 2030 (key establishment) and 2031 (signatures). For those years expect increased cryptographic overhead — more CPU, more network bandwidth (larger PQC certificates and signatures), and more complexity in certificate chain management.
 
 ---
 
@@ -262,10 +280,11 @@ Against an AI adversary, the architectural defense is fundamentally different fr
 |--------|----------------|---------------------|
 | AI-generated behavioral deepfakes | Already here | Anchor behavioral signals to hardware attestation. Cross-reference identity with cryptographic provenance. |
 | AI-generated attack chain orchestration | 1-2 years | Implement dual-pipeline observability (D7). Automate initial response (D9) to match AI reaction speed. |
+| Curves below 384 bits, including P-256 and Ed25519, disallowed (NIST schedule) | After December 31, 2027 | Inventory every use. Move to ML-DSA for signatures and ML-KEM for key establishment. As an interim step, use P-384 or RSA for signatures, and P-384 or a hybrid with ML-KEM for key establishment; TLS 1.3 has no RSA key exchange. |
 | CRQC capable of 256-bit ECDHE | 5-8 years | Begin inventory of all asymmetric keys in the infrastructure. Plan dual-stack certificate hierarchy. |
 | CRQC capable of TPM attestation forgery | 8-12 years | Advocate for PQC-supporting TPM firmware in procurement cycles today. Hardware deployed now will be in service when this threat arrives. |
 
-**The action window for PQC migration in zero-trust is approximately 2026-2030.** Infrastructure procured in 2026 will be receiving firmware updates until 2030-2032. The migration must be planned and funded before the hardware procurement cycle locks in non-PQC silicon.
+**The action window for PQC migration in zero-trust is now, and it does not depend on when a CRQC arrives.** P-256 and Ed25519 are disallowed after 2027 and the remaining quantum-vulnerable algorithms are planned for disallowance after 2032. Infrastructure procured in 2026 will be receiving firmware updates until 2030-2032. The migration must be planned and funded before the hardware procurement cycle locks in non-PQC silicon.
 
 ---
 
@@ -282,6 +301,6 @@ Against an AI adversary, the architectural defense is fundamentally different fr
 ## Key Takeaways
 
 1. **Axiom 7 (Epistemic Integrity) is critically vulnerable to both quantum and AI threats.** The quantum threat breaks the cryptographic provenance chain. The AI threat breaks behavioral/semantic provenance. Only hardware-anchored, post-quantum-cryptographic attestation survives both.
-2. **Dual-stack cryptography — conventional and PQC in parallel — is the correct migration strategy.** Expect 5-7 years of overlap before conventional algorithms can be fully deprecated.
+2. **Dual-stack cryptography — conventional and PQC in parallel — is the correct migration strategy.** The overlap has an end date: on NIST's current plan, conventional algorithms stand alone no later than 2032, and P-256 and Ed25519 only until the end of 2027.
 3. **AI defenses are architectural, not cryptographic: behavioral anchoring to hardware, dual-pipeline observability, and garden environment AI parity.** None of these require new hardware — they require rethinking how existing signals are combined.
-4. **The PQC migration window is 2026-2030.** Hardware procured today must support PQC firmware updates, or the infrastructure will need to be replaced before its useful life ends.
+4. **Start with a P-256 and Ed25519 inventory now; finish PQC migration before the end of 2032.** Hardware procured today must support PQC firmware updates, or the infrastructure will need to be replaced before its useful life ends.
