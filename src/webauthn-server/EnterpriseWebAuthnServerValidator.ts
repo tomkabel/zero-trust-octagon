@@ -1,9 +1,17 @@
 import {
+  MetadataService,
+  SettingsService,
   verifyRegistrationResponse,
   verifyAuthenticationResponse,
+} from '@simplewebauthn/server';
+import type {
+  AuthenticationResponseJSON,
+  AuthenticatorTransport,
+  RegistrationResponseJSON,
   VerifiedRegistrationResponse,
   VerifiedAuthenticationResponse,
 } from '@simplewebauthn/server';
+import { decodeAttestationObject } from '@simplewebauthn/server/helpers';
 import { ZtaRedisPipelineManager } from '../zta-redis/ZtaRedisPipelineManager';
 
 export interface EnterpriseValidationResult {
@@ -24,7 +32,7 @@ export interface AuthenticationResult {
 export interface StoredCredential {
   publicKey: string;
   counter: number;
-  transports?: string[];
+  transports?: AuthenticatorTransport[];
 }
 
 export interface RegistrationPayload {
@@ -34,8 +42,9 @@ export interface RegistrationPayload {
   response: {
     clientDataJSON: string;
     attestationObject: string;
-    transports?: string[];
+    transports?: AuthenticatorTransport[];
   };
+  clientExtensionResults?: RegistrationResponseJSON['clientExtensionResults'];
 }
 
 export interface AuthenticationPayload {
@@ -48,11 +57,17 @@ export interface AuthenticationPayload {
     signature: string;
     userHandle?: string;
   };
+  clientExtensionResults?: AuthenticationResponseJSON['clientExtensionResults'];
 }
 
 export class EnterpriseWebAuthnServerValidator {
   private static EXPECTED_RP_ID = 'internal.enterprise.eu';
-  private static EXPECTED_ORIGIN = 'https://enterprise.eu';
+  // The RP ID must equal the origin's host or be a parent domain of it.
+  private static EXPECTED_ORIGIN = 'https://internal.enterprise.eu';
+  // ES256 and PS256, as offered by ZtaEnrollmentOrchestrator. The library default omits PS256.
+  private static SUPPORTED_ALGORITHMS = [-7, -37];
+  // Formats whose verifier compares the AAGUID with the one in the attestation certificate.
+  private static AAGUID_BOUND_FORMATS = new Set(['packed', 'tpm']);
 
   constructor(private redisPipeline: ZtaRedisPipelineManager) {}
 
@@ -69,11 +84,12 @@ export class EnterpriseWebAuthnServerValidator {
     let verification: VerifiedRegistrationResponse;
     try {
       verification = await verifyRegistrationResponse({
-        response: payload,
+        response: { ...payload, clientExtensionResults: payload.clientExtensionResults ?? {} },
         expectedChallenge,
         expectedOrigin: EnterpriseWebAuthnServerValidator.EXPECTED_ORIGIN,
         expectedRPID: EnterpriseWebAuthnServerValidator.EXPECTED_RP_ID,
         requireUserVerification: true,
+        supportedAlgorithmIDs: EnterpriseWebAuthnServerValidator.SUPPORTED_ALGORITHMS,
       });
     } catch (err: unknown) {
       throw new Error(
@@ -86,32 +102,29 @@ export class EnterpriseWebAuthnServerValidator {
       throw new Error('Security Violation: Registration verification returned unsafe state.');
     }
 
-    const { credentialID, credentialPublicKey, counter, aaguid, credentialDeviceType } =
-      registrationInfo;
+    const { aaguid, credential, credentialDeviceType } = registrationInfo;
 
-    const formattedAaguid = EnterpriseWebAuthnServerValidator.formatAaguid(aaguid);
-    if (formattedAaguid === '00000000-0000-0000-0000-000000000000') {
+    if (aaguid === '00000000-0000-0000-0000-000000000000') {
       throw new Error(
         'Security Violation: Attestation metadata is anonymized. Enterprise Attestation required.'
       );
     }
 
-    if (!whitelist.has(formattedAaguid)) {
+    if (!whitelist.has(aaguid)) {
       throw new Error(
-        `Security Violation: Hardware authenticator not in enterprise whitelist (AAGUID: ${formattedAaguid}).`
+        `Security Violation: Hardware authenticator not in enterprise whitelist (AAGUID: ${aaguid}).`
       );
     }
 
-    const base64UrlPublicKey = Buffer.from(credentialPublicKey).toString('base64url');
-    const base64UrlCredentialId = Buffer.from(credentialID).toString('base64url');
+    await EnterpriseWebAuthnServerValidator.requireTrustedAttestation(registrationInfo);
 
     return {
       verified: true,
-      aaguid: formattedAaguid,
-      credentialId: base64UrlCredentialId,
-      publicKey: base64UrlPublicKey,
-      counter,
-      deviceType: credentialDeviceType,
+      aaguid,
+      credentialId: credential.id,
+      publicKey: Buffer.from(credential.publicKey).toString('base64url'),
+      counter: credential.counter,
+      deviceType: credentialDeviceType === 'singleDevice' ? 'single_device' : 'multi_device',
     };
   }
 
@@ -128,7 +141,7 @@ export class EnterpriseWebAuthnServerValidator {
     let verification: VerifiedAuthenticationResponse;
     try {
       verification = await verifyAuthenticationResponse({
-        response: payload,
+        response: { ...payload, clientExtensionResults: payload.clientExtensionResults ?? {} },
         expectedChallenge,
         expectedOrigin: EnterpriseWebAuthnServerValidator.EXPECTED_ORIGIN,
         expectedRPID: EnterpriseWebAuthnServerValidator.EXPECTED_RP_ID,
@@ -153,31 +166,38 @@ export class EnterpriseWebAuthnServerValidator {
 
     return {
       verified: true,
-      credentialId: EnterpriseWebAuthnServerValidator.normalizeCredentialId(
-        authenticationInfo.credentialID
-      ),
+      credentialId: authenticationInfo.credentialID,
       counter: authenticationInfo.newCounter,
     };
   }
 
-  private static formatAaguid(aaguid: Uint8Array): string {
-    if (!aaguid || aaguid.length !== 16) {
-      return '00000000-0000-0000-0000-000000000000';
-    }
-    const hex = Buffer.from(aaguid).toString('hex');
-    return [
-      hex.slice(0, 8),
-      hex.slice(8, 12),
-      hex.slice(12, 16),
-      hex.slice(16, 20),
-      hex.slice(20),
-    ].join('-');
-  }
+  /**
+   * The AAGUID is only a claim until an attestation certificate that chains to a trusted root
+   * vouches for it. The library accepts `none` and self attestation, and skips the chain check
+   * when no root is configured, so an attacker could claim any whitelisted AAGUID. Fail closed.
+   *
+   * Trust comes from `MetadataService.initialize()` (FIDO MDS) or, per format, from
+   * `SettingsService.setRootCertificates()`. Call one of them at service start-up.
+   */
+  private static async requireTrustedAttestation(
+    info: NonNullable<VerifiedRegistrationResponse['registrationInfo']>
+  ): Promise<void> {
+    const { fmt, aaguid, attestationObject } = info;
+    const x5c = decodeAttestationObject(attestationObject).get('attStmt').get('x5c');
 
-  private static normalizeCredentialId(credentialId: string | Uint8Array): string {
-    if (typeof credentialId === 'string') {
-      return credentialId.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    if (!EnterpriseWebAuthnServerValidator.AAGUID_BOUND_FORMATS.has(fmt) || !x5c?.length) {
+      throw new Error(
+        `Security Violation: Attestation does not prove the hardware model (format: ${fmt}).`
+      );
     }
-    return Buffer.from(credentialId).toString('base64url');
+
+    const hasTrustAnchor =
+      SettingsService.getRootCertificates({ identifier: fmt }).length > 0 ||
+      (await MetadataService.getStatement(aaguid)) !== undefined;
+    if (!hasTrustAnchor) {
+      throw new Error(
+        `Security Violation: No trusted attestation root is configured for AAGUID ${aaguid}.`
+      );
+    }
   }
 }

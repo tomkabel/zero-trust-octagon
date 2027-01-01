@@ -66,7 +66,7 @@ describe('WebAuthnClientHandler', () => {
     it('creates a credential with enterprise attestation parameters', async () => {
       const rawId = new ArrayBuffer(32);
       new Uint8Array(rawId).fill(0x42);
-      const clientDataJSON = new TextEncoder().encode('{"origin":"https://enterprise.eu"}').buffer;
+      const clientDataJSON = new TextEncoder().encode('{"origin":"https://internal.enterprise.eu"}').buffer;
       const attestationObj = new ArrayBuffer(64);
 
       mockCreate.mockResolvedValue({
@@ -196,7 +196,7 @@ describe('WebAuthnClientHandler', () => {
         rawId,
         type: 'public-key',
         response: {
-          clientDataJSON: new TextEncoder().encode('{"origin":"https://enterprise.eu"}').buffer,
+          clientDataJSON: new TextEncoder().encode('{"origin":"https://internal.enterprise.eu"}').buffer,
           authenticatorData: new ArrayBuffer(37),
           signature: new ArrayBuffer(64),
           userHandle: new TextEncoder().encode('user-42').buffer,

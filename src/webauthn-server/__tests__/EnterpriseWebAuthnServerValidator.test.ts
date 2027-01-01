@@ -1,173 +1,176 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SettingsService } from '@simplewebauthn/server';
 import { EnterpriseWebAuthnServerValidator } from '../EnterpriseWebAuthnServerValidator';
+import { createAttestationCa, VirtualAuthenticator } from './virtualAuthenticator';
+import type { AttestationCa } from './virtualAuthenticator';
 
-const mockVerifyRegistrationResponse = vi.fn();
-const mockVerifyAuthenticationResponse = vi.fn();
+const AAGUID = 'adce0002-35bc-c60a-2b7b-40b2fed21711';
+const OTHER_AAGUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+const WHITELIST = new Set([AAGUID]);
+const CHALLENGE = Buffer.alloc(32, 7).toString('base64url');
 
-vi.mock('@simplewebauthn/server', () => ({
-  verifyRegistrationResponse: (...args: any[]) => mockVerifyRegistrationResponse(...args),
-  verifyAuthenticationResponse: (...args: any[]) => mockVerifyAuthenticationResponse(...args),
-}));
+const verifyChallenge = vi.fn();
+const validator = new EnterpriseWebAuthnServerValidator({ verifyChallenge } as any);
 
-const mockVerifyChallenge = vi.fn();
-const mockRedis = {
-  verifyChallenge: mockVerifyChallenge,
-  connect: vi.fn(),
-  disconnect: vi.fn(),
-} as any;
+let ca: AttestationCa;
+let untrustedCa: AttestationCa;
 
-describe('EnterpriseWebAuthnServerValidator', () => {
-  const WHITELIST = new Set(['adce0002-35bc-c60a-2b7b-40b2fed21711']);
-  const validPayload = {
-    id: 'cred-id',
-    rawId: 'cred-raw-id',
-    type: 'public-key' as const,
-    response: {
-      clientDataJSON: 'eyJvcmlnaW4iOiJodHRwczovL2VudGVycHJpc2UuZXUifQ',
-      attestationObject: 'o2NmbXRmcGFja2Vk',
-    },
-  };
+function trust(...certificates: string[]) {
+  SettingsService.setRootCertificates({ identifier: 'packed', certificates });
+}
 
-  beforeEach(() => {
-    vi.clearAllMocks();
+beforeAll(async () => {
+  [ca, untrustedCa] = await Promise.all([createAttestationCa(), createAttestationCa()]);
+});
+
+beforeEach(() => {
+  verifyChallenge.mockReset().mockResolvedValue(true);
+  trust(ca.rootPem);
+});
+
+afterEach(() => trust());
+
+describe('verifyRegistration', () => {
+  const register = (payload: any) => validator.verifyRegistration(payload, CHALLENGE, WHITELIST);
+
+  it('rejects a replayed challenge', async () => {
+    verifyChallenge.mockResolvedValue(false);
+    const payload = new VirtualAuthenticator(AAGUID).register(CHALLENGE, await ca.issue(AAGUID));
+    await expect(register(payload)).rejects.toThrow('Challenge invalid or replayed');
   });
 
-  describe('verifyRegistration', () => {
-    it('rejects replayed challenge via Redis pipeline', async () => {
-      mockVerifyChallenge.mockResolvedValue(false);
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      await expect(
-        validator.verifyRegistration(validPayload, 'replayed-challenge', WHITELIST)
-      ).rejects.toThrow('Security Violation: Challenge invalid or replayed.');
-    });
+  it('accepts an approved model with a trusted attestation chain', async () => {
+    const authenticator = new VirtualAuthenticator(AAGUID);
+    const result = await register(authenticator.register(CHALLENGE, await ca.issue(AAGUID)));
 
-    it('verifies a valid registration', async () => {
-      mockVerifyChallenge.mockResolvedValue(true);
-      mockVerifyRegistrationResponse.mockResolvedValue({
-        verified: true,
-        registrationInfo: {
-          credentialID: Buffer.from('cred-01'),
-          credentialPublicKey: Buffer.from('pubkey-01'),
-          counter: 0,
-          aaguid: Buffer.from('adce000235bcc60a2b7b40b2fed21711', 'hex'),
-          credentialDeviceType: 'single_device' as const,
-        },
-      });
-
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      const result = await validator.verifyRegistration(validPayload, 'valid-challenge', WHITELIST);
-
-      expect(result.verified).toBe(true);
-      expect(result.aaguid).toBe('adce0002-35bc-c60a-2b7b-40b2fed21711');
-      expect(result.deviceType).toBe('single_device');
-    });
-
-    it('rejects anonymized attestation', async () => {
-      mockVerifyChallenge.mockResolvedValue(true);
-      mockVerifyRegistrationResponse.mockResolvedValue({
-        verified: true,
-        registrationInfo: {
-          credentialID: Buffer.from('cred-01'),
-          credentialPublicKey: Buffer.from('pubkey-01'),
-          counter: 0,
-          aaguid: Buffer.alloc(16, 0),
-          credentialDeviceType: 'multi_device' as const,
-        },
-      });
-
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      await expect(
-        validator.verifyRegistration(validPayload, 'valid-challenge', WHITELIST)
-      ).rejects.toThrow('Security Violation: Attestation metadata is anonymized');
-    });
-
-    it('rejects non-whitelisted hardware', async () => {
-      mockVerifyChallenge.mockResolvedValue(true);
-      mockVerifyRegistrationResponse.mockResolvedValue({
-        verified: true,
-        registrationInfo: {
-          credentialID: Buffer.from('cred-01'),
-          credentialPublicKey: Buffer.from('pubkey-01'),
-          counter: 0,
-          aaguid: Buffer.from('ffffffffffffffffffffffffffffffff', 'hex'),
-          credentialDeviceType: 'single_device' as const,
-        },
-      });
-
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      await expect(
-        validator.verifyRegistration(validPayload, 'valid-challenge', WHITELIST)
-      ).rejects.toThrow('Security Violation: Hardware authenticator not in enterprise whitelist');
-    });
-
-    it('rejects invalid origin', async () => {
-      mockVerifyChallenge.mockResolvedValue(true);
-      mockVerifyRegistrationResponse.mockRejectedValue(
-        new Error('Origin https://evil.com does not match expected origin')
-      );
-
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      await expect(
-        validator.verifyRegistration(validPayload, 'valid-challenge', WHITELIST)
-      ).rejects.toThrow('Security Violation: Cryptographic validation failed');
+    expect(result).toMatchObject({
+      verified: true,
+      aaguid: AAGUID,
+      credentialId: authenticator.credentialId.toString('base64url'),
+      counter: 0,
+      deviceType: 'single_device',
     });
   });
 
-  describe('verifyAuthentication', () => {
-    const authPayload = {
-      id: 'cred-id',
-      rawId: 'cred-raw-id',
-      type: 'public-key' as const,
-      response: {
-        clientDataJSON: 'eyJvcmlnaW4iOiJodHRwczovL2VudGVycHJpc2UuZXUifQ',
-        authenticatorData: 'auth-data-b64',
-        signature: 'sig-b64',
-      },
-    };
-
-    it('rejects replayed challenge', async () => {
-      mockVerifyChallenge.mockResolvedValue(false);
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      await expect(
-        validator.verifyAuthentication(authPayload, 'replayed-challenge', {
-          publicKey: 'stored-pubkey',
-          counter: 0,
-        })
-      ).rejects.toThrow('Security Violation: Challenge invalid or replayed.');
+  it('reports a synced credential as multi_device', async () => {
+    const payload = new VirtualAuthenticator(AAGUID).register(CHALLENGE, await ca.issue(AAGUID), {
+      synced: true,
     });
+    expect((await register(payload)).deviceType).toBe('multi_device');
+  });
 
-    it('verifies a valid authentication', async () => {
-      mockVerifyChallenge.mockResolvedValue(true);
-      mockVerifyAuthenticationResponse.mockResolvedValue({
-        verified: true,
-        authenticationInfo: {
-          credentialID: Buffer.from('cred-id'),
-          newCounter: 5,
-        },
-      });
+  it('rejects an anonymized AAGUID', async () => {
+    const zero = '00000000-0000-0000-0000-000000000000';
+    const payload = new VirtualAuthenticator(zero).register(CHALLENGE, 'none');
+    await expect(register(payload)).rejects.toThrow('Attestation metadata is anonymized');
+  });
 
-      const validator = new EnterpriseWebAuthnServerValidator(mockRedis);
-      const result = await validator.verifyAuthentication(
-        authPayload,
-        'valid-challenge',
-        {
-          publicKey: 'stored-pubkey',
-          counter: 4,
-          transports: ['usb'],
-        }
-      );
+  it('rejects a model outside the whitelist', async () => {
+    const payload = new VirtualAuthenticator(OTHER_AAGUID).register(
+      CHALLENGE,
+      await ca.issue(OTHER_AAGUID)
+    );
+    await expect(register(payload)).rejects.toThrow('not in enterprise whitelist');
+  });
 
-      expect(result.verified).toBe(true);
-      expect(result.counter).toBe(5);
-      expect(result.credentialId).toBe(Buffer.from('cred-id').toString('base64url'));
-      expect(mockVerifyAuthenticationResponse).toHaveBeenCalledWith(
-        expect.objectContaining({
-          credential: expect.objectContaining({
-            counter: 4,
-            transports: ['usb'],
-          }),
-        })
-      );
+  it.each(['none', 'self'] as const)(
+    'rejects %s attestation that claims an approved AAGUID',
+    async (attestation) => {
+      const payload = new VirtualAuthenticator(AAGUID).register(CHALLENGE, attestation);
+      await expect(register(payload)).rejects.toThrow('does not prove the hardware model');
+    }
+  );
+
+  it('rejects an attestation certificate from an unknown root', async () => {
+    const payload = new VirtualAuthenticator(AAGUID).register(
+      CHALLENGE,
+      await untrustedCa.issue(AAGUID)
+    );
+    await expect(register(payload)).rejects.toThrow('Cryptographic validation failed');
+  });
+
+  it('rejects an attestation certificate issued for another model', async () => {
+    const payload = new VirtualAuthenticator(AAGUID).register(
+      CHALLENGE,
+      await ca.issue(OTHER_AAGUID)
+    );
+    await expect(register(payload)).rejects.toThrow('Cryptographic validation failed');
+  });
+
+  it('fails closed when no attestation root is configured', async () => {
+    trust();
+    const payload = new VirtualAuthenticator(AAGUID).register(CHALLENGE, await ca.issue(AAGUID));
+    await expect(register(payload)).rejects.toThrow('No trusted attestation root is configured');
+  });
+
+  it('rejects another origin', async () => {
+    const payload = new VirtualAuthenticator(
+      AAGUID,
+      -7,
+      'internal.enterprise.eu',
+      'https://evil.example'
+    ).register(CHALLENGE, await ca.issue(AAGUID));
+    await expect(register(payload)).rejects.toThrow('Cryptographic validation failed');
+  });
+});
+
+describe('verifyAuthentication', () => {
+  async function enroll(alg: -7 | -37 = -7) {
+    const authenticator = new VirtualAuthenticator(AAGUID, alg);
+    const { publicKey } = await validator.verifyRegistration(
+      authenticator.register(CHALLENGE, await ca.issue(AAGUID)),
+      CHALLENGE,
+      WHITELIST
+    );
+    return { authenticator, publicKey };
+  }
+
+  it.each([
+    ['ES256', -7],
+    ['PS256', -37],
+  ] as const)('verifies an assertion from an enrolled %s credential', async (_name, alg) => {
+    const { authenticator, publicKey } = await enroll(alg);
+    const result = await validator.verifyAuthentication(
+      authenticator.authenticate(CHALLENGE, 5),
+      CHALLENGE,
+      { publicKey, counter: 4, transports: ['usb'] }
+    );
+    expect(result).toEqual({
+      verified: true,
+      credentialId: authenticator.credentialId.toString('base64url'),
+      counter: 5,
     });
+  });
+
+  it('rejects a replayed challenge', async () => {
+    const { authenticator, publicKey } = await enroll();
+    verifyChallenge.mockResolvedValue(false);
+    await expect(
+      validator.verifyAuthentication(authenticator.authenticate(CHALLENGE, 5), CHALLENGE, {
+        publicKey,
+        counter: 4,
+      })
+    ).rejects.toThrow('Challenge invalid or replayed');
+  });
+
+  it('rejects a signature from another key', async () => {
+    const { publicKey } = await enroll();
+    const impostor = new VirtualAuthenticator(AAGUID);
+    await expect(
+      validator.verifyAuthentication(impostor.authenticate(CHALLENGE, 5), CHALLENGE, {
+        publicKey,
+        counter: 4,
+      })
+    ).rejects.toThrow('Security Violation');
+  });
+
+  it('rejects a counter that did not advance', async () => {
+    const { authenticator, publicKey } = await enroll();
+    await expect(
+      validator.verifyAuthentication(authenticator.authenticate(CHALLENGE, 4), CHALLENGE, {
+        publicKey,
+        counter: 4,
+      })
+    ).rejects.toThrow('Authentication verification failed');
   });
 });

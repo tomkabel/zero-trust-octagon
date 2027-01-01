@@ -151,7 +151,7 @@ This trace satisfies NIS2 continuous verification audits by documenting that the
   "telemetry": {
     "action": "WEBAUTHN_ASSERTION_VALIDATED",
     "relying_party_id": "internal.enterprise.eu",
-    "asserted_origin": "https://enterprise.eu",
+    "asserted_origin": "https://internal.enterprise.eu",
     "authenticator_properties": {
       "aaguid": "adce0002-35bc-c60a-2b7b-40b2fed21711",
       "user_verification_status": "PRESENT_AND_VERIFIED",
