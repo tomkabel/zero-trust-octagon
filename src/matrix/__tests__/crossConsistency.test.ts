@@ -22,16 +22,21 @@ describe('cross-consistency assessment', () => {
   it('counts the same as brute force over every combination', () => {
     let coherent = 0;
     let screened = 0;
-    const walk = (k: number, c: Partial<Config>) => {
+    // One reused object and flat loops: this visits all 3,888,000 combinations.
+    const c = {} as Config;
+    const walk = (k: number) => {
       if (k === DIMS.length) {
-        if (brokenBy(c as Config).length) return;
+        for (const { a, b } of EXCLUSIONS) if (a[1].includes(c[a[0]]) && b[1].includes(c[b[0]])) return;
         coherent++;
-        if (!axiomsScreenedOut(c as Config).length) screened++;
+        if (!axiomsScreenedOut(c).length) screened++;
         return;
       }
-      for (const v of DIMENSIONS[DIMS[k]]) walk(k + 1, { ...c, [DIMS[k]]: v });
+      for (const v of DIMENSIONS[DIMS[k]]) {
+        c[DIMS[k]] = v;
+        walk(k + 1);
+      }
     };
-    walk(0, {});
+    walk(0);
     expect(result.total).toBe(5 * 6 * 6 * 6 * 6 * 6 * 5 * 5 * 4);
     expect(coherent).toBe(result.coherent);
     expect(screened).toBe(result.screened);

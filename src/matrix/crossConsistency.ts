@@ -137,19 +137,32 @@ export function count(rules: Exclusion[], values: (d: Dim) => readonly string[] 
   return walk(0);
 }
 
-export function assess() {
+type Assessment = {
+  total: number;
+  bookOnly: number;
+  coherent: number;
+  dropOne: { id: string; n: number }[];
+  screened: number;
+  openValues: Record<Dim, string[]>;
+};
+
+let assessed: Assessment | undefined;
+
+/** Counts at each step. The rules are constants, so the result is computed once per process. */
+export function assess(): Assessment {
+  if (assessed) return assessed;
   const book = EXCLUSIONS.filter((r) => r.basis === 'book');
   const judgement = EXCLUSIONS.filter((r) => r.basis === 'judgement');
   const coherent = count(EXCLUSIONS);
   const dropOne = judgement.map((r) => ({ id: r.id, n: count(EXCLUSIONS.filter((x) => x !== r)) }));
-  return {
+  return (assessed = {
     total: count([]),
     bookOnly: count(book),
     coherent,
     dropOne,
     screened: count(EXCLUSIONS, valuesPassingScreen),
     openValues: Object.fromEntries(DIMS.map((d) => [d, valuesPassingScreen(d)])) as Record<Dim, string[]>,
-  };
+  });
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
