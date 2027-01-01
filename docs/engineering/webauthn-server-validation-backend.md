@@ -155,7 +155,23 @@ export class EnterpriseWebAuthnServerValidator {
 
 - **AAGUID Enforcement**: The `hardwareAaguidWhitelist` lookup constrains authenticator **models**, not individual corporate-owned assets. A personal authenticator of the same approved model can still satisfy this check. Pair AAGUID policy with device inventory binding (serial/attestation cert chain, MDM registration, or user-to-device issuance records). Match approved models against the [FIDO Alliance Metadata Service (MDS)](https://fidoalliance.org/metadata/) to validate certification posture (e.g., FIDO L2/L3).
 
-- **Attestation Trust Roots**: Configure trust once at service start-up, or every registration is rejected. Call `MetadataService.initialize()` to load the FIDO MDS, which ties each AAGUID to its own roots and rejects models reported as compromised. For authenticators that are not in the MDS, call `SettingsService.setRootCertificates({ identifier: 'packed', certificates })` with the vendor's root; if the MDS is also loaded, initialize it with `verificationMode: 'permissive'`, because the default mode rejects unlisted models. A vendor root can cover several models, and the AAGUID certificate extension is optional, so prefer the MDS where it lists the model. Apple and Android attestation formats are rejected because their certificates do not carry the AAGUID.
+- **Attestation Trust Roots**: Configure trust once at service start-up, or every registration is rejected. `src/webauthn-server/attestationTrust.ts` does this:
+
+  ```typescript
+  // Every approved model is listed in the FIDO MDS
+  await configureAttestationTrust();
+
+  // Load the MDS file from an internal mirror
+  await configureAttestationTrust({ mdsUrl: 'https://mds.internal.enterprise.eu/blob.jwt' });
+
+  // Some approved models are not listed: add the vendor's root certificate (PEM)
+  await configureAttestationTrust({ vendorRoots: { packed: [vendorRootPem] } });
+
+  // No outbound internet access: trust vendor roots only
+  await configureAttestationTrust({ useMds: false, vendorRoots: { packed: [vendorRootPem] } });
+  ```
+
+  The function throws if the MDS cannot be loaded or a root is invalid or expired, so the service does not start with incomplete trust data. The public MDS limits request rates, so mirror its file if the service restarts often or runs many replicas; the signature is verified either way. The MDS ties each AAGUID to its own roots and rejects models reported as compromised. A vendor root can cover several models, and the AAGUID certificate extension is optional, so prefer the MDS where it lists the model. The AAGUIDs in this guide are examples and are not in the MDS. Apple and Android attestation formats are rejected because their certificates do not carry the AAGUID.
 
 - **Origin Binding Strictness**: The `expectedOrigin` parameter must be checked exactly. If the system runs behind reverse proxies or international localization domains (e.g., `.eu` vs `.com`), ensure the incoming host exactly matches cryptographic boundaries to block advanced multi-domain relay attacks.
 
