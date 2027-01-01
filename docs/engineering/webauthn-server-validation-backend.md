@@ -155,7 +155,7 @@ export class EnterpriseWebAuthnServerValidator {
 
 - **AAGUID Enforcement**: The `hardwareAaguidWhitelist` lookup constrains authenticator **models**, not individual corporate-owned assets. A personal authenticator of the same approved model can still satisfy this check. Pair AAGUID policy with device inventory binding (serial/attestation cert chain, MDM registration, or user-to-device issuance records). Match approved models against the [FIDO Alliance Metadata Service (MDS)](https://fidoalliance.org/metadata/) to validate certification posture (e.g., FIDO L2/L3).
 
-- **Attestation Trust Roots**: Configure trust once at service start-up, or every registration is rejected. `src/webauthn-server/attestationTrust.ts` does this:
+- **Attestation Trust Roots**: Configure trust once at service start-up, or every registration is rejected. `createEnrollmentOrchestrator()` does this for the enrollment service. Other services call `src/webauthn-server/attestationTrust.ts` directly:
 
   ```typescript
   // Every approved model is listed in the FIDO MDS
