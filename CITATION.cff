@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the book as below."
+title: "Zero-Trust Octagon"
+abstract: >-
+  A vendor-neutral reference book that defines zero-trust through eight axioms,
+  maps architectures on a nine-dimension morphological matrix, and traces attacks
+  against four archetypal organizations, with reference implementations.
+type: software
+authors:
+  - given-names: "Tom Kristian"
+    family-names: "Abel"
+url: "https://tomkabel.github.io/zero-trust-octagon/"
+repository-code: "https://github.com/tomkabel/zero-trust-octagon"
+license:
+  - CC-BY-SA-4.0
+  - MPL-2.0
+keywords:
+  - zero trust
+  - security architecture
+  - morphological analysis
+  - WebAuthn
+preferred-citation:
+  type: book
+  title: "Zero-Trust Octagon"
+  authors:
+    - given-names: "Tom Kristian"
+      family-names: "Abel"
+  year: 2026
+  url: "https://tomkabel.github.io/zero-trust-octagon/"
