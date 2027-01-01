@@ -59,6 +59,10 @@ Not all dimension upgrades produce equal impact. The hierarchy, derived from att
 
 **D1 (Trust Anchor) is not in the top five** — not because it is unimportant, but because upgrading it before upgrading D4 (Attestation) and D7 (Observability) is wasted investment. A hardware root of trust whose attestations are verified by an implicitly trusted SIEM is not meaningfully more secure than a software root.
 
+This ranking is about order, not about necessity. Axiom 7 cannot be satisfied without a hardware root, so D1 stays on the path to a full Octagon for everyone. It is ranked by what one upgrade changes in the breach traces, and a hardware root changes little until something verifies and uses what it signs.
+
+> **Author's interest:** The author's company, ProksiAbel OÜ, sells Proksimity (server-side session and traffic identity assurance) and Specter (edge access control with progressive rate limiting and a signed audit log). Those products sit in D2, D4, D5, and D7, four of the five dimensions ranked here. Neither touches D1. The ranking rests on four traces the author constructed, not on measured breach data. Test it against your own incidents before you spend on it.
+
 ### Leverage Within Covariance Clusters
 
 The hierarchy above ranks **potential impact per dimension**, assuming the dimension could be upgraded in isolation. However, Pattern 1 established that dimensions are not independent — they form covariance clusters where each value reinforces others.
@@ -120,7 +124,7 @@ A single question separates viable zero-trust architectures from performative on
 
 | Archetype | Who Pays? | Why |
 |-----------|-----------|-----|
-| A (Holy Grail) | Attacker | False positives cause the attacker to receive Trickle-Truth fake data, wasting their resources. |
+| A (Holy Grail) | Attacker on a true positive; business on a false positive | A correct detection wastes the attacker's resources. A wrong one serves synthetic data to a legitimate user or service, which may act on it. See [§6](./06-dimensions-response-to-human.md#when-the-garden-fails). |
 | B (Fortune 500) | Business | Hard Deny locks out legitimate users. Business outage costs exceed breach costs. |
 | C (Startup) | Both | Degrade slows the business marginally; attacker exfiltrates data during the window. |
 | D (Lean Defense) | Variable | If Pat is available, attacker is stopped. If Pat is unavailable, attacker operates freely. |
@@ -145,7 +149,7 @@ Each dimension has a minimum investment threshold below which meaningful progres
 
 **D8 is the only dimension with a zero-dollar floor.** The solo operator with D8 = Fused achieves better security outcomes than the enterprise with D8 = Siloed despite spending 1/100th the budget. Organizational structure is a security control.
 
-D8's zero-cost floor does not mean organizational transformation is free — culture change is the hardest kind of change. It means D8 requires no hardware procurement, no vendor contracts, no software licenses. The barrier is political, not financial. The DoD's DTM-25-003 policy memorandum established a dedicated Zero Trust Portfolio Management Office (ZT PfMO) and Chief Zero Trust Officer position — governance structures specifically created because the existing organizational model could not execute zero-trust. This validates D8 as an architectural dimension, not a management footnote: the world's largest defense organization concluded that organizational structure is a prerequisite for zero-trust execution, not an afterthought to it.
+D8's zero-cost floor does not mean organizational transformation is free — culture change is the hardest kind of change. It means D8 requires no hardware procurement, no vendor contracts, no software licenses. The barrier is political, not financial. The DoD set up a Zero Trust Portfolio Management Office (ZT PfMO) in January 2022; its DTM-25-003 policy memorandum (July 2025) formally established that office in policy and created a Chief Zero Trust Officer position — governance structures specifically created because the existing organizational model could not execute zero-trust. This validates D8 as an architectural dimension, not a management footnote: the world's largest defense organization concluded that organizational structure is a prerequisite for zero-trust execution, not an afterthought to it.
 
 The ZT PfMO's funding prioritization authority further validates the D8 = Economic-Contract model. The PfMO does not request funding from individual service branches — it holds and allocates the zero-trust budget centrally, making funding decisions based on architectural priorities rather than organizational politics. This is exactly the economic-contract posture: security investment sized by architecture requirements, not by which team has the loudest voice in the budget cycle. When the DoD centralizes zero-trust funding under a single office, it is operationalizing the principle that D8 determines whether money spent on D1-D7 produces security or theater.
 
@@ -156,7 +160,7 @@ The ZT PfMO's funding prioritization authority further validates the D8 = Econom
 The dimensions do not form a linear upgrade path. They form a **capability surface** — a topography where different combinations optimize for different threats.
 
 - **The "detection-optimized" peak:** Archetype C (Startup). Excellent MTTD/MTTR via fused teams and GitOps. Weak prevention.
-- **The "prevention-optimized" peak:** Archetype A (Holy Grail). Zero data loss through Trickle-Truth. No business impact. Massive engineering investment.
+- **The "prevention-optimized" peak:** Archetype A (Holy Grail). In its trace, no data loss and no business impact, provided the detection is correct. Massive engineering investment.
 - **The "cost-optimized" peak:** Archetype D (Lean Defense). Best security-per-dollar in the matrix. Bounded by solo-operator scalability.
 - **The "compliance-optimized" valley:** Archetype B (Fortune 500). Excellent audit artifacts. Structurally fragile under real attack.
 
@@ -178,6 +182,8 @@ The eight Octagon axioms do not exist in isolation from the nine morphological d
 | 6. Byzantine Fault Tolerance | D4 (Attestation Modality), D5 (Violation Response), D7 (Observability Trust) | Surviving compromised components requires attestation from independent observers (D4: Heterogeneous Triple), responses that do not cascade into new faults (D5: Trickle-Truth over Hard Deny), and observability pipelines that survive compromise (D7: Dual Pipeline, Merkle-Attested Telemetry) |
 | 7. Epistemic Integrity | D1 (Trust Anchor), D4 (Attestation Modality), D7 (Observability Trust) | Cryptographic provenance of state inputs requires hardware roots (D1: Silicon), multi-observer attestation (D4: Heterogeneous Triple), and tamper-evident telemetry (D7: Merkle-Attested Telemetry) — the most dimensionally expensive axiom |
 | 8. Bilateral Symmetry | D3 (Enforcement Layer), D6 (Policy Distribution) | Mutual verification requires enforcement that operates bidirectionally (D3: Bilateral — Mutual Enforcement) and policy distribution that ensures both parties hold the same policy version (D6: Bilateral / Consensus) |
+
+The values in parentheses are the strongest fit, not the only accepted ones. Axioms 3 and 8 name different D6 values, for example. An Event-Streamed design also serves Axiom 8 if both parties compare policy versions before they act.
 
 Every dimension (D1-D9) is referenced by at least one axiom. D9 (Human Continuity) is not directly governed by any single axiom — it is the operational precondition for Axiom 6 (BFT): a system whose human response layer is a single point of failure cannot maintain Byzantine Fault Tolerance regardless of how well the other dimensions are architected. D9 is the dimension that determines whether the architecture survives its operator's unavailability.
 
@@ -241,14 +247,14 @@ When the event stream itself is partitioned across geographic regions, the PDP/P
 
 ## Forward-Looking: Post-Quantum Cryptographic Impact
 
-The transition to post-quantum cryptography has measurable operational consequences for the architectural patterns described in this chapter. ML-DSA (FIPS 204) signatures range from 2,427 to 4,627 bytes, compared to ECDSA's 64 bytes — a 35-75× size increase. This affects every dimension that depends on signed artifacts:
+The transition to post-quantum cryptography has measurable operational consequences for the architectural patterns described in this chapter. ML-DSA (FIPS 204) signatures range from 2,420 to 4,627 bytes, compared to ECDSA P-256's 64 bytes — a 38-72× size increase. This affects every dimension that depends on signed artifacts:
 
-- **D4 (Attestation Modality):** Attestation reports carry cryptographic signatures. A Heterogeneous Triple attestation — with three independent observers each signing their observations — produces three signatures per measurement interval. At ML-DSA-87 sizes, a 5-second attestation cycle produces approximately 14KB of signature data alone, before the attestation payload. This has bandwidth implications for event-stream infrastructure.
+- **D4 (Attestation Modality):** Attestation reports carry cryptographic signatures. A Heterogeneous Triple attestation — with three independent observers each signing their observations — produces three signatures per measurement interval. At ML-DSA-87 sizes, a 5-second attestation cycle produces approximately 14KB of signature data alone, before the attestation payload. That is about 22 kbit/s per node, or 222 Mbit/s across 10,000 nodes, for these signatures alone.
 - **D6 (Policy Distribution):** Event-Streamed policy depends on sub-millisecond propagation. Larger signatures on policy update messages increase serialization and deserialization latency.
-- **D7 (Observability Trust):** Merkle-Attested Telemetry signs Merkle root hashes at fixed intervals. Larger signatures on root hashes increase the telemetry pipeline's bandwidth by 35-75× for the signature component.
-- **SPIFFE/SPIRE:** Workload identity certificates (X.509-SVIDs) carrying PQC signatures increase certificate bundle sizes proportionally, affecting every mTLS handshake in the service mesh.
+- **D7 (Observability Trust):** Merkle-Attested Telemetry signs Merkle root hashes at fixed intervals. Larger signatures on root hashes increase the telemetry pipeline's bandwidth by 38-72× for the signature component.
+- **SPIFFE/SPIRE:** Workload identity certificates (X.509-SVIDs) carrying PQC signatures increase certificate sizes, affecting every mTLS handshake in the service mesh. The public keys and signatures of a leaf-plus-intermediate chain and its handshake signature come to 19,065 bytes at ML-DSA-87, before encoding. That exceeds the usual ten-segment initial TCP window of about 14,600 bytes and costs an extra round trip. A leaf-only chain needs 11,846 bytes and fits. Short chains, cached intermediates, and connection reuse therefore matter more after the migration than before it.
 
-This is not a theoretical concern. NIST's PQC migration timeline (RSA/ECC deprecation by 2030, disallowance by 2035) places the transition within the architecture's design lifetime. The quantum stress-test in Appendix A explores these impacts in detail. For the purposes of this chapter, the key architectural insight is: the dimensions that depend on signed artifacts (D1 attestation chains, D4 attestation reports, D6 policy signatures, D7 telemetry signatures) are coupled to the cryptographic algorithms that produce those signatures. Algorithm migration is not a one-time event with a flag day — it is a continuous operation, and the architecture must treat it as such.
+This is not a theoretical concern. NIST's [transition schedule of 30 December 2026](https://csrc.nist.gov/projects/crypto-transitions/timelines) deprecates elliptic curves below 384 bits, P-256 and Ed25519 among them, now and disallows them after 2027. RSA and the larger curves follow: deprecated after 2028, with general disallowance planned after 2032. Two months earlier the date was 2035 for all of them. The quantum stress-test in Appendix A explores these impacts in detail. For the purposes of this chapter, the key architectural insight is: the dimensions that depend on signed artifacts (D1 attestation chains, D4 attestation reports, D6 policy signatures, D7 telemetry signatures) are coupled to the cryptographic algorithms that produce those signatures. Algorithm migration is not a one-time event with a flag day — it is a continuous operation, and the architecture must treat it as such.
 
 ---
 

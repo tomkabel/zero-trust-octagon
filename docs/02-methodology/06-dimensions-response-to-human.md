@@ -6,7 +6,7 @@ coverAlt: "Illustration: an arc of five dials for response, distribution, observ
 # 6. Dimensions 5-9: Response, Distribution, Observability, Posture, Continuity
 
 > **Learning Objectives**
-> - Evaluate violation response strategies from Hard Deny through Trickle-Truth and explain why Trickle-Truth is the only mechanism that simultaneously achieves zero data loss, zero business impact, and positive intelligence
+> - Evaluate violation response strategies from Hard Deny through Trickle-Truth and explain why Trickle-Truth, when the detection is right, is the only mechanism that avoids further data loss and outage while yielding intelligence
 > - Design a garden environment for Trickle-Truth: LLM fake data pipeline, session grafting protocol, garbage pollution rate, and event-stream integration
 > - Compare policy distribution mechanisms and explain why Event-Streamed is prerequisite to Trickle-Truth
 > - Assess observability trust levels and design an independent verification path
@@ -52,7 +52,7 @@ The classic honeypot: a decoy environment with fake data, isolated from producti
 
 ### Trickle-Truth — Full Specification
 
-**Trickle-Truth**[↗](../appendix/appendix-c-glossary.md#trickle-truth) is the most sophisticated violation response in the matrix. It eliminates the attacker's ability to determine whether they have been detected, transforms the attack into an intelligence-gathering operation, and reduces data loss to zero. It is described here as a formal architectural specification.
+**Trickle-Truth**[↗](../appendix/appendix-c-glossary.md#trickle-truth) is the most sophisticated violation response in the matrix. It aims to keep the attacker from learning they have been detected, turns the attack into an intelligence-gathering operation, and stops further data loss once the session has no production authority. None of this is guaranteed: [When the Garden Fails](#when-the-garden-fails) covers attackers who notice and legitimate users grafted by mistake. It is described here as a formal architectural specification.
 
 **Name origin:** From behavioral economics — revealing truth in small, misleading doses rather than all at once. The attacker receives a stream of data that looks truthful but is entirely synthetic.
 
@@ -68,13 +68,13 @@ When the anomaly detection system — fed by D4 attestation signals and D7 obser
 
 The grafting protocol:
 
-1. The policy decision point publishes a `transition:trickle-truth` event to the event stream (D6).
-2. All enforcement points subscribed to the stream receive the event within milliseconds and update their local policy cache (WASM modules in sidecars and API gateways).
+1. **Revoke.** The policy decision point revokes the session's production authority and publishes the revocation to the event stream (D6). Each enforcement point stops accepting production work for the session, clears what is in flight, and acknowledges.
+2. **Switch.** When every enforcement point has acknowledged, or the production lease of any silent one has expired, the decision point publishes `transition:trickle-truth`. Enforcement points update their local policy cache (WASM modules in sidecars and API gateways).
 3. On the next request from the compromised session, the enforcement point does not deny. It rewrites the request's routing target — transparently redirecting it to the garden environment.
 4. The session's authentication token, cookies, and headers remain valid — but they are valid *in the garden*. The user's browser state, local storage, and navigation history are unaffected.
 5. From the attacker's perspective, the application continues to function normally. Every button works. Every page renders. Every API returns data.
 
-The graft is atomic for serial request sequences — no interleaved real and fake responses. For in-flight or concurrent requests (an attacker paginating through a large result set, or multiple AJAX calls), the enforcement point buffers in-flight requests that arrived before the graft event and completes them against the real data plane. All subsequent requests route to the garden. This produces a clean transition at the request boundary — the attacker may receive one final real response before the garden takes over, but never a partial or interleaved response.
+The graft is atomic for serial request sequences — no interleaved real and fake responses. Production work must end before the session enters the garden. For in-flight or concurrent requests (an attacker paginating through a large result set, or multiple AJAX calls), the enforcement point either cancels them or lets them finish during the revoke phase, within a fixed grace period. Cancelling loses less data; finishing hides the transition better. New requests that arrive during the revoke phase wait for the switch. The attacker may receive a final real response before the garden takes over, but no production request runs on behalf of a garden session.
 
 The in-flight buffer has finite capacity. Three failure modes must be handled at architecture level:
 
@@ -137,7 +137,7 @@ Trickle-Truth depends on D6 = **Event-Streamed (Pub/Sub) policy**[↗](../append
 
 If the attacker's requests arrive with 50ms gaps, the `transition:trickle-truth` event must propagate to every sidecar, API gateway, and load balancer in under 50ms. At typical event-stream latencies (Kafka with local consumers: sub-10ms; NATS JetStream: sub-5ms), this is achievable. At push-model latencies (30-second to 5-minute sync intervals), it is not — the attacker would see a glitch.
 
-**Failure mode:** If the event does not propagate before the next request, the enforcement point serves real data. The attacker receives one real response in a sequence of fake ones — a detectable inconsistency. The event stream must provide at-least-once delivery with bounded latency. Missed events are a breach of the deception.
+**Failure mode:** An event can arrive late or not at all. If an enforcement point kept serving real data until it heard otherwise, a lost event would be a data leak. Production access for every session therefore runs on a short lease that the enforcement point must renew. Revocation stops the renewals, so an enforcement point that missed the event blocks production requests when its lease expires, and the garden does not open until then. The lease length is the longest time real data can still flow after revocation. A late event then costs a pause or a connection error, which an attacker may notice, but not a leak. At-least-once delivery with bounded latency keeps that pause rare.
 
 **5. De-Grafting / Session Termination**
 
@@ -163,6 +163,42 @@ The values of $\tau_{ttp}$, $t_{min}$, $T_{max}$, and $C_{max}$ are domain-calib
 The de-grafting protocol gives the attacker no *protocol-level* indication of garden presence: no account lockout, no 403, no captcha, no redirect, no behavioral tripwire — only a generic "service unavailable" error indistinguishable from a production outage. This is what "no indication" means: the architecture does not produce a signal the attacker can attribute to deception rather than infrastructure failure.
 
 The attacker may still infer garden presence through *data-level* analysis: statistical artifacts in LLM-generated content, coherence failures in long sequences, or distributional patterns that differ from production data (see prior discussion in Garden Environment). This distinction is architecturally fundamental. Protocol-level signals are produced by the infrastructure and are under the defender's control. Data-level signals are produced by the generation pipeline and are subject to the known limits of LLM fidelity. The de-grafting protocol eliminates all protocol-level signals. Data-level signal suppression is a continuous improvement problem for the garden generation pipeline, not a binary design goal.
+
+#### Integrity-Driven Deception and Session Containment
+
+The following provider patterns are design inputs supplied from firsthand experience. They are treated as behavioral examples, not as independently verified descriptions of any provider's internal implementation.
+
+**Near-match integrity signals.** When an automated client nearly reproduces a trusted environment but fails integrity checks, a service may vary low-consequence responses to reduce the value of automated observation. A travel-search example is slightly perturbed prices. In a Zero-Trust Octagon design, this response is permitted only inside an isolated suspected-abuse flow. Synthetic prices must be non-redeemable and excluded from real customer comparisons, bookings, payments, and other decisions. The safer default is to use response variation in a sandbox or non-transactional surface, with rate limits and a clear path for legitimate users to restore access.
+
+**Cross-context token theft.** A successful login in a browser does not make every copied session artifact a portable authorization. Treat the session as server-controlled authority bound to its intended context, with short-lived credentials, rotation, replay detection, and prompt revocation when risk changes. A token or anti-abuse result minted in another browser may be an authentication signal, but must not by itself authorize session import or sensitive actions. When a session is suspected compromised, remove its production authority before or atomically with routing it to the garden. Garden access must use a separate authorization boundary and must have no path to production data or actions.
+
+**Octagon alignment.** D4 supplies integrity evidence and must not make a high-impact deception decision from one weak signal. D2 keeps identity and session authority scoped and continuously re-evaluated. D5 selects proportionate containment, including the garden where confidence is sufficient. D6 distributes the transition consistently across enforcement points. D7 preserves an independently protected audit record of the signal, decision, and resulting actions. Uncertain cases use step-up verification or limited access with a recovery path. A missed or inconsistent policy transition fails closed for production data while preserving legitimate-user recovery.
+
+**Evaluation criteria.** In an authorized isolated environment, measure unauthorized production reads or writes after transition, cross-context replay success after revocation, legitimate-user false-positive impact and recovery time, transition consistency during delayed event delivery, investigation value, and operating cost. The security invariant is zero production operations from a session assigned to the garden. Set other thresholds from the deployment's measured baseline rather than assuming universal values.
+
+#### When the Garden Fails
+
+The trace in Chapter 8 shows the garden working. It can fail in two directions, and the second is worse.
+
+**The attacker notices.** Automated tooling makes each of these checks cheap:
+
+| Signal | How the attacker finds it | What reduces it |
+|---|---|---|
+| Timing | Generated answers arrive with a different latency distribution than cached production reads. | Pre-generate the synthetic world and serve it from the same kind of store. Do not generate on the request path. |
+| Outside reference | The attacker writes a record, then looks for its effect somewhere the garden does not control: a webhook, a public page, a second clean account. | Nothing closes this fully. A garden write must not reach production, so any effect visible from outside diverges. Limit the garden to surfaces with no externally visible effects. |
+| Broken invariants | Totals that do not match line items, identifiers out of sequence, invalid check digits. | Generate from a constraint model of the real schema and test the output with the same checks. |
+
+Assume a capable attacker will notice eventually. The protection that must hold is the one that does not depend on deception: production authority is removed before the session enters the garden. Detection then costs intelligence, not data.
+
+An attacker who has noticed can also use the garden. Requests that are expensive to answer turn it into a way to burn the defender's compute, which the $C_{max}$ bound above limits. Staged behavior can plant false indicators, so nothing learned in a garden may trigger an automatic block against a third party without independent evidence.
+
+**The detection was wrong.** A legitimate person or service is now reading plausible fiction. A denied reconciliation job raises an error and someone fixes it. A grafted one writes invented figures into the ledger, and nobody is told. This breaks Axiom 6 more severely than the Hard Deny it replaces. Three rules follow:
+
+1. Never graft a machine identity that feeds another system. Contain it by narrowing its authority or stopping it visibly.
+2. Never graft sessions whose output informs clinical, financial, or safety decisions.
+3. Mark every grafted session in the independent audit record, with a tested procedure to find and reverse everything downstream of a wrong graft.
+
+Where those rules leave too little to justify the cost, scoped revocation, step-up verification, and sender-constrained tokens (DPoP or mTLS-bound) are the better D5 investment. That is the case for most organizations.
 
 #### Prior Art Foundations
 
@@ -449,7 +485,7 @@ To assess your D9 posture, ask:
 
 ## Key Takeaways
 
-1. **Trickle-Truth is the only violation response that simultaneously achieves zero data loss, zero business impact, and positive attacker intelligence. It requires event-streamed policy distribution (D6) and a live garden environment — but inverts the attacker-defender cost asymmetry.**
+1. **Trickle-Truth is the only violation response that can avoid further data loss and outage while yielding attacker intelligence, and only when the detection is right. A wrong graft harms a legitimate user. It requires event-streamed policy distribution (D6) and a live garden environment — but inverts the attacker-defender cost asymmetry.**
 2. **Hard Deny violates Axiom 6 (Byzantine Fault Tolerance) because the defensive response cascades into business damage. The attacker who triggers a Hard Deny has succeeded in causing an outage even if they never exfiltrated data.**
 3. **The event stream that distributes policy is itself a zero-trust consumer — it must be secured by hardware-attested producers, signed events, and independent observation, or it becomes the single point of architectural failure.**
 4. **D8 (Fused organizational posture) is the highest-ROI upgrade in the matrix — it costs zero dollars and produces outsized improvements in MTTD/MTTR. D9 (Human Continuity) is the most universally overlooked dimension, and single-human architectures have bimodal response distributions that produce false confidence.**
